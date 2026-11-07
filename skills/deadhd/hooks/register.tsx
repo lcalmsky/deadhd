@@ -163,7 +163,6 @@ const WORDS: Record<
     noPage: string
     openFailed: string
     desktopPath: string
-    noBrowser: string
   }
 > = {
   ko: {
@@ -201,7 +200,6 @@ const WORDS: Record<
     noPage: '아직 HTML 페이지가 없어요',
     openFailed: 'HTML 페이지를 열지 못했어요',
     desktopPath: 'Claude 데스크톱 앱에서 이 경로를 눌러 주세요:',
-    noBrowser: '열 수 있는 브라우저를 찾지 못했어요:',
   },
   en: {
     blocked: 'blocked',
@@ -238,7 +236,6 @@ const WORDS: Record<
     noPage: 'No HTML page yet.',
     openFailed: 'Could not open the HTML',
     desktopPath: 'Press this path in the Claude desktop app to open the page:',
-    noBrowser: 'Could not find a browser to open the page:',
   },
 }
 
@@ -1661,6 +1658,13 @@ const openedOf = (output: string): { kind: string; path: string } | null => {
   return match === null ? null : { kind: match[1] ?? '', path: (match[2] ?? '').trim() }
 }
 
+/** The path `open.sh` names on its `fallback:` line when it could not open the page. */
+const fallbackOf = (output: string): string | null => {
+  const match = /^fallback: claude-artifact (.*)$/m.exec(output)
+
+  return match === null ? null : (match[1] ?? '').trim()
+}
+
 /** What opening the page answers, in the words the button toasts and `/deadhd-open` returns. */
 async function openText($: EngineInterface, state: DeadhdState | null): Promise<string> {
   const words = WORDS[state?.lang ?? 'ko']
@@ -1690,22 +1694,27 @@ async function openText($: EngineInterface, state: DeadhdState | null): Promise<
     const opened = await $.process.run(['bash', `${dir}/open.sh`, out], { timeoutMs: OPEN_TIMEOUT_MS })
 
     if (opened.exitCode !== 0) {
+      // The page was written but not opened; give the path instead of the exit code.
+      const fallback = fallbackOf(opened.stdout)
+
+      if (fallback !== null) {
+        return `${words.openFailed}: ${fallback}`
+      }
+
       const reason = firstLine(opened.stderr)
 
       return `${words.openFailed}: exit ${opened.exitCode}${reason === '' ? '' : `: ${reason}`}`
     }
 
-    // The exit code alone is not the answer: `desktop` and `none` exit 0 with the
-    // page unopened, so the path goes into the sentence the person reads.
+    // The exit code alone is not the answer: `desktop` exits 0 with the page
+    // unopened, so the path goes into the sentence the person reads.
     const result = openedOf(opened.stdout)
 
     if (result === null || result.kind === 'orca-tab' || result.kind === 'browser') {
       return words.opened
     }
 
-    return result.kind === 'desktop'
-      ? `${words.desktopPath} ${result.path}`
-      : `${words.noBrowser} ${result.path}`
+    return `${words.desktopPath} ${result.path}`
   } catch (error) {
     return `${words.openFailed}: ${firstLine(String(error))}`
   }

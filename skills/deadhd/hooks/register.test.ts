@@ -3033,6 +3033,54 @@ describe('the open button and command', () => {
     expect(world.runs).toHaveLength(2)
   })
 
+  test('gives the fallback path when the opener fails with the page written', async ($, on) => {
+    const world = worldOf(on, filesOf())
+    pinsNothing(on)
+
+    world.opener.exitCode = 3
+    world.opener.stdout = 'fallback: claude-artifact /tmp/deadhd-x.html\n'
+
+    await $.session.start(SESSION)
+
+    const text = (await $.command.run(open)).text
+
+    expect(text).toContain('/tmp/deadhd-x.html')
+    expect(text).not.toContain('exit 3')
+  })
+
+  test('keeps the exit code when the opener fails with no fallback line', async ($, on) => {
+    const world = worldOf(on, filesOf())
+    pinsNothing(on)
+
+    world.opener.exitCode = 1
+
+    await $.session.start(SESSION)
+
+    expect((await $.command.run(open)).text).toBe('HTML 페이지를 열지 못했어요: exit 1')
+  })
+
+  test('says the page opened with a browser and leaves the sentence alone', async ($, on) => {
+    const world = worldOf(on, filesOf())
+    pinsNothing(on)
+
+    world.opener.stdout = 'opened: browser /tmp/x.html'
+
+    await $.session.start(SESSION)
+
+    expect((await $.command.run(open)).text).toBe('HTML 페이지를 열었어요')
+  })
+
+  test('says the page opened with an Orca tab and leaves the sentence alone', async ($, on) => {
+    const world = worldOf(on, filesOf())
+    pinsNothing(on)
+
+    world.opener.stdout = 'opened: orca-tab /tmp/x.html\nurl: http://127.0.0.1:47320/x.html\n'
+
+    await $.session.start(SESSION)
+
+    expect((await $.command.run(open)).text).toBe('HTML 페이지를 열었어요')
+  })
+
   test('gives the path when the opener leaves the page to the desktop app', async ($, on) => {
     const world = worldOf(on, filesOf())
     pinsNothing(on)
@@ -3044,17 +3092,6 @@ describe('the open button and command', () => {
     expect((await $.command.run(open)).text).toBe(
       `Claude 데스크톱 앱에서 이 경로를 눌러 주세요: ${OUT_PATH}`,
     )
-  })
-
-  test('says no browser was found when the opener opened nothing', async ($, on) => {
-    const world = worldOf(on, filesOf())
-    pinsNothing(on)
-
-    world.opener.stdout = `opened: none ${OUT_PATH}`
-
-    await $.session.start(SESSION)
-
-    expect((await $.command.run(open)).text).toBe(`열 수 있는 브라우저를 찾지 못했어요: ${OUT_PATH}`)
   })
 
   test('runs the opener while the status line draws', async ($, on) => {

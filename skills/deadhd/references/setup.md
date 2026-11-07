@@ -1,6 +1,6 @@
 ## Setup
 
-Ask once, then save the answers as the defaults. There are four questions: the default open location, the default display, the default theme, and the default heading font. Ask with the `AskUserQuestion` tool when it is available, otherwise ask in plain text; when the tool is available, put all four questions in a single call (the tool allows at most four). The display answer decides whether more questions follow (see Session HUD and Divider).
+Ask once, then save the answers as the defaults. There are five questions: the default open location, the default share target, the default display, the default theme, and the default heading font. Ask with the `AskUserQuestion` tool when it is available, otherwise ask in plain text; when the tool is available, put the open location, share target, display, and theme in a single call (the tool allows at most four) and the heading font in the next. The display answer decides whether more questions follow (see Session HUD and Divider).
 
 Display, three choices:
 
@@ -26,10 +26,17 @@ Save it with `python3 <skill-dir>/config.py set divider <value>`. With the `band
 
 Open location, four choices:
 
-- `auto` (recommended): an Orca tab when the session runs inside Orca, otherwise the system browser.
+- `auto` (recommended): an Orca tab when the session runs inside Orca, otherwise the system browser. An installed `orca` alone does not count as inside Orca.
 - `orca`: an Orca tab.
 - `browser`: the system browser.
 - `desktop`: print the path in chat; press it in the Claude desktop app to open the page in the in-app browser.
+
+Share target, four choices:
+
+- `auto` (recommended): an Orca artifact when the session runs inside Orca, imshare when the `im` CLI is there, otherwise the Claude artifact.
+- `orca`: an Orca artifact.
+- `imshare`: a copy on the internal network.
+- `artifact`: a Claude artifact.
 
 Theme, four choices:
 
@@ -67,6 +74,6 @@ When the user picks `more fonts`, list these in plain text, one line each with i
 - `gowun-batang` — Gowun Batang 700 serif
 - `black-han-sans` — Black Han Sans poster
 
-Save the answers with `python3 <skill-dir>/config.py set open <value>`, `python3 <skill-dir>/config.py set view <value>`, `python3 <skill-dir>/config.py set theme <value>`, `python3 <skill-dir>/config.py set font <value>`, and `python3 <skill-dir>/config.py set divider <value>`. Calling the skill with `setup` asks all four questions again, the HUD question when the display answer is `band` or `statusline`, and the divider question when the display answer is `statusline`.
+Save the answers with `python3 <skill-dir>/config.py set open <value>`, `python3 <skill-dir>/config.py set share <value>`, `python3 <skill-dir>/config.py set view <value>`, `python3 <skill-dir>/config.py set theme <value>`, `python3 <skill-dir>/config.py set font <value>`, and `python3 <skill-dir>/config.py set divider <value>`. Calling the skill with `setup` asks all five questions again, the HUD question when the display answer is `band` or `statusline`, and the divider question when the display answer is `statusline`.
 
-- First run: on an ordinary run that is not `-c`, `-o`, `--open`, `off`, or `setup`, run `python3 <skill-dir>/config.py get open`, `python3 <skill-dir>/config.py get view`, `python3 <skill-dir>/config.py get theme`, `python3 <skill-dir>/config.py get font`, `python3 <skill-dir>/config.py get hud`, and `python3 <skill-dir>/config.py get divider` first. Ask only for the ones that print `unset`, save them, then continue the original work. The display question is skipped outside Claude Code, the HUD question is asked only when the display answer is `band` or `statusline`, and the divider question only when the display answer is `statusline`.
+- First run: on an ordinary run that is not `-c`, `-s`, `--open`, `--target`, `off`, or `setup`, run `python3 <skill-dir>/config.py get open`, `python3 <skill-dir>/config.py get share`, `python3 <skill-dir>/config.py get view`, `python3 <skill-dir>/config.py get theme`, `python3 <skill-dir>/config.py get font`, `python3 <skill-dir>/config.py get hud`, and `python3 <skill-dir>/config.py get divider` first. Ask only for the ones that print `unset`, save them, then continue the original work. The display question is skipped outside Claude Code, the HUD question is asked only when the display answer is `band` or `statusline`, and the divider question only when the display answer is `statusline`.

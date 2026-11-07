@@ -2426,7 +2426,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   // ---- 자동 갱신 ----
   // 문서를 다시 로드하지 않고 같은 주소의 HTML 을 받아 데이터 블록만 꺼내 다시 그린다. 그래야 펼친 상태·스크롤·
   // 포커스가 남고 aria-live 띠가 바뀐 부분만 읽는다. 그렇게 할 수 있는 것은 serve.py 가 http 로 준 페이지뿐이다.
-  // file:// 는 fetch 가 막히므로 예전처럼 재로드하고, 공유된 사본(Orca·Claude 아티팩트)은 갱신하지 않는다.
+  // file:// 는 fetch 가 막히므로 예전처럼 재로드하고, 공유된 사본(Orca·imshare·Claude 아티팩트)은 갱신하지 않는다.
   const loc = typeof location === 'object' && location ? location : null;
   const LOOPBACK = ['127.0.0.1', 'localhost', '[::1]'];
   const refreshMode = !loc ? 'static'

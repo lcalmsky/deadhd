@@ -257,12 +257,13 @@ cp -r deadhd/skills/deadhd ~/.claude/skills/
 
 | 입력 | 동작 |
 |---|---|
-| `/deadhd` | 진행 상황 페이지를 브라우저 탭으로 엽니다 (`-h` 와 같음) |
-| `/deadhd -o` | Orca 아티팩트(공유 링크가 있는 웹 페이지)로 게시합니다. orca CLI 로그인이 필요하고, 실패하면 브라우저 탭으로 엽니다 |
+| `/deadhd` | 진행 상황 페이지를 터미널 옆에 엽니다 (`-b` 와 같음). Orca 안이면 Orca 탭, 아니면 시스템 기본 브라우저입니다 |
+| `/deadhd -s` | 공유 사본을 게시합니다. Orca 안이면 Orca 아티팩트, `im` CLI 가 있으면 imshare, 둘 다 아니면 Claude 아티팩트입니다. `-o` 는 예전 이름입니다 |
 | `/deadhd -c` | Claude 아티팩트로 게시합니다 |
 | `/deadhd setup` | 기본 열기 위치·표시 방식·테마·글꼴을 다시 고릅니다. 밴드나 상태줄을 고르면 세션 시작부터 HUD 를 그릴지도 이어서 묻습니다 |
 | `/deadhd hub` | 이 컴퓨터의 세션을 모은 허브 페이지를 엽니다 |
 | `/deadhd --open <모드>` | 이번 실행만 다른 위치로 엽니다 |
+| `/deadhd --target <위치>` | 이번 실행만 다른 공유 위치로 게시합니다 (`auto`, `orca`, `imshare`, `artifact`) |
 | `/deadhd --view <표시 방식>` | 이번 실행만 다른 표시 방식으로 그립니다 |
 | `/deadhd --theme <테마>` | 이번 실행만 다른 테마로 렌더합니다 |
 | `/deadhd --font <프리셋>` | 이번 실행만 다른 제목 글꼴로 렌더합니다 |
@@ -278,7 +279,7 @@ Claude Code 에서 밴드나 상태줄로 보고 있으면 다음 명령도 씁�
 
 ## 설정
 
-처음 실행할 때 열기 위치, 표시 방식, 테마, 글꼴을 한 번 묻고, 고른 값은 다음 실행부터 그대로 쓰입니다. 표시 방식으로 밴드나 상태줄을 고르면 세션 HUD 를 그릴지도 이어서 묻습니다. `/deadhd setup` 으로 언제든 다시 고를 수 있습니다. 설정 파일은 `~/.config/deadhd/config.json` 이고 `XDG_CONFIG_HOME` 을 지정하면 그 아래에 만들어집니다. 아래 명령의 `<스킬 폴더>` 는 스킬 폴더로 설치했다면 `~/.claude/skills/deadhd` 이고, 플러그인으로 설치했다면 `~/.claude/plugins/installed_plugins.json` 의 `deadhd@deadhd` → `installPath` 뒤에 `/skills/deadhd` 를 붙인 경로(예: `~/.claude/plugins/cache/deadhd/deadhd/1.13.2/skills/deadhd`)입니다. 플러그인 경로는 버전마다 바뀌므로, 경로를 찾기 번거로우면 `/deadhd setup` 으로 같은 값을 바꿉니다.
+처음 실행할 때 열기 위치, 공유 위치, 표시 방식, 테마, 글꼴을 한 번 묻고, 고른 값은 다음 실행부터 그대로 쓰입니다. 표시 방식으로 밴드나 상태줄을 고르면 세션 HUD 를 그릴지도 이어서 묻습니다. `/deadhd setup` 으로 언제든 다시 고를 수 있습니다. 설정 파일은 `~/.config/deadhd/config.json` 이고 `XDG_CONFIG_HOME` 을 지정하면 그 아래에 만들어집니다. 아래 명령의 `<스킬 폴더>` 는 스킬 폴더로 설치했다면 `~/.claude/skills/deadhd` 이고, 플러그인으로 설치했다면 `~/.claude/plugins/installed_plugins.json` 의 `deadhd@deadhd` → `installPath` 뒤에 `/skills/deadhd` 를 붙인 경로(예: `~/.claude/plugins/cache/deadhd/deadhd/1.13.2/skills/deadhd`)입니다. 플러그인 경로는 버전마다 바뀌므로, 경로를 찾기 번거로우면 `/deadhd setup` 으로 같은 값을 바꿉니다.
 
 열기 위치는 다음 값을 씁니다.
 
@@ -288,6 +289,17 @@ Claude Code 에서 밴드나 상태줄로 보고 있으면 다음 명령도 씁�
 | `orca` | `orca` 명령이 있으면 Orca 탭으로 엽니다 |
 | `browser` | Orca 를 건너뛰고 시스템 브라우저로 엽니다 |
 | `desktop` | 페이지를 열지 않고 경로만 출력합니다. Claude 데스크톱 앱에서 그 경로나 출력된 http 주소를 누르면 인앱 브라우저 패널로 열립니다 |
+
+공유 위치는 다음 값을 씁니다.
+
+| 값 | 동작 |
+|---|---|
+| `auto` | Orca 안이면 Orca 아티팩트, `im` CLI 가 있으면 imshare, 둘 다 아니면 Claude 아티팩트로 게시합니다 |
+| `orca` | Orca 아티팩트로 게시합니다. 실패하면 Claude 아티팩트로 넘어갑니다 |
+| `imshare` | 사내망에서 볼 수 있는 imshare 사본으로 게시합니다. 실패하면 Claude 아티팩트로 넘어갑니다 |
+| `artifact` | 바로 Claude 아티팩트로 게시합니다 |
+
+열기 위치와 공유 위치는 실행할 때 `--open`·`--target` 값이 있으면 그것을, 없으면 저장된 값(`open`, `share`)을, 그것도 없으면 `auto` 를 씁니다. `auto` 는 환경을 직접 봅니다. `ORCA_WORKTREE_ID` 가 있거나 `TERM_PROGRAM` 이 `Orca` 이면서 `orca` 명령이 있을 때만 Orca 안으로 보고, Orca 설치만으로는 Orca 안으로 보지 않습니다. `python3 <스킬 폴더>/config.py set open orca` 나 `set share imshare` 로 저장된 값을 바꿉니다.
 
 표시 방식은 `band`(권장), `statusline`, `html` 중에서 고릅니다([표시 방식](#표시-방식)). 테마와 글꼴 값은 [테마와 글꼴](#테마와-글꼴)에 있습니다.
 
@@ -362,7 +374,7 @@ Claude Code 에서 밴드나 상태줄로 보고 있으면 다음 명령도 씁�
 | `/tmp/deadhd-<slug>.html` | 진행 페이지 |
 | `/tmp/deadhd-hub.html` | 허브 페이지 |
 | `/tmp/deadhd-state/<세션 ID>.json` | 세션 상태. 훅과 `render.py` 가 씁니다. 7일이 지난 파일은 정리합니다 |
-| `~/.config/deadhd/config.json` | 설정(열기 위치·표시 방식·세션 HUD·테마·글꼴) |
+| `~/.config/deadhd/config.json` | 설정(열기 위치·공유 위치·표시 방식·세션 HUD·테마·글꼴) |
 | `~/.config/deadhd/history.jsonl` | 예상·실제 이력 |
 | `~/.config/deadhd/writing-rules.md` | 작성 규칙(선택) |
 

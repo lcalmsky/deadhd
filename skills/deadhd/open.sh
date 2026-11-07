@@ -67,7 +67,7 @@ abs=$(cd "$(dirname "$file")" && pwd)/$(basename "$file")
 url=$(python3 -c 'import sys, urllib.parse; print("file://" + urllib.parse.quote(sys.argv[1]))' "$abs")
 dry=${PROGRESS_OPEN_DRY:-}
 
-# Orca 내장 브라우저는 페이지 안 file:// 이동을 거부한다. 페이지를 http 로 주고 링크를 잇는다.
+# 페이지 사이 file:// 이동을 막는 브라우저가 있어, 로컬 서버로 http 주소를 준다.
 if [ -z "$dry" ]; then
   if python3 "$script_dir/serve.py" --ensure >/dev/null 2>&1; then
     served=$(python3 "$script_dir/serve.py" --url "$abs" 2>/dev/null) || served=
@@ -80,6 +80,14 @@ if [ -z "$dry" ]; then
     echo "skip: serve 서버를 띄우지 못했다" >&2
   fi
 fi
+
+# Orca 설치만으로는 Orca 안이다. Orca 터미널에서 도는지도 함께 본다.
+in_orca() {
+  if [ -z "${ORCA_WORKTREE_ID:-}" ] && [ "${TERM_PROGRAM:-}" != "Orca" ]; then
+    return 1
+  fi
+  command -v orca >/dev/null 2>&1
+}
 
 # 칸을 지정하지 않으면 Orca 는 cwd 로 칸을 고르는데, 한 폴더에 작업 공간이 여럿이면
 # `::workspace:…` 꼬리가 없는 기본 칸에 탭이 열린다. 이 세션의 칸을 직접 넘긴다.
@@ -112,34 +120,47 @@ except Exception:
 }
 
 open_browser() {
-  if command -v open >/dev/null 2>&1 && [ "$(uname)" = "Darwin" ]; then
-    if [ -n "$dry" ]; then
-      echo "dry: open $abs"
-      echo "opened: browser $abs"
-      return 0
-    fi
-    if open "$url"; then
-      echo "opened: browser $abs"
-      return 0
-    fi
-    echo "skip: browser open 실패" >&2
+  if [ -n "${DEADHD_OPEN_BIN:-}" ]; then
+    open_bin=$DEADHD_OPEN_BIN
+  elif [ "$(uname)" = "Darwin" ]; then
+    open_bin=/usr/bin/open
+  elif command -v xdg-open >/dev/null 2>&1; then
+    open_bin=xdg-open
+  else
+    open_bin=
   fi
 
-  if command -v xdg-open >/dev/null 2>&1; then
+  if [ -z "$open_bin" ]; then
     if [ -n "$dry" ]; then
-      echo "dry: xdg-open $abs"
+      echo "dry: python3 -m webbrowser $url"
       echo "opened: browser $abs"
       return 0
     fi
-    if xdg-open "$url"; then
+    if python3 -m webbrowser "$url" >/dev/null 2>&1; then
       echo "opened: browser $abs"
       return 0
+    else
+      rc=$?
     fi
-    echo "skip: browser xdg-open 실패" >&2
+    echo "skip: browser webbrowser exited $rc" >&2
+    echo "fallback: claude-artifact $abs"
+    exit 3
   fi
 
-  echo "opened: none $abs"
-  return 0
+  if [ -n "$dry" ]; then
+    echo "dry: $open_bin $url"
+    echo "opened: browser $abs"
+    return 0
+  fi
+  if "$open_bin" "$url"; then
+    echo "opened: browser $abs"
+    return 0
+  else
+    rc=$?
+  fi
+  echo "skip: browser open exited $rc" >&2
+  echo "fallback: claude-artifact $abs"
+  exit 3
 }
 
 if [ "$mode" = "desktop" ]; then
@@ -165,8 +186,8 @@ if [ "$mode" = "browser" ]; then
   exit 0
 fi
 
-# auto
-if [ -n "${ORCA_WORKTREE_ID:-}" ] && command -v orca >/dev/null 2>&1; then
+# auto: Orca 터미널 안에서만 Orca 탭을 쓴다.
+if in_orca; then
   open_orca_tab && exit 0
 fi
 

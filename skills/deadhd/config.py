@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""deadhd 기본 열기 위치·표시 방식·세션 HUD·구분선·테마·글꼴 설정을 읽고 쓴다."""
+"""deadhd 기본 열기 위치·공유 위치·표시 방식·세션 HUD·구분선·테마·글꼴 설정을 읽고 쓴다."""
 import json
 import os
 import sys
@@ -7,6 +7,7 @@ import tempfile
 
 ALLOWED = {
     'open': ('auto', 'orca', 'browser', 'desktop'),
+    'share': ('auto', 'orca', 'imshare', 'artifact'),
     'view': ('html', 'band', 'statusline'),
     'hud': ('on', 'off'),
     'divider': ('on', 'off'),

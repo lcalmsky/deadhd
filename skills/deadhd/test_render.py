@@ -2611,19 +2611,45 @@ class OpenScriptTest(unittest.TestCase):
             f.write(text)
         return path
 
-    def fake_orca_dir(self):
+    def fake_orca_dir(self, created=None, rc=0, log=None):
         d = os.path.join(self.tmp, 'bin')
         os.makedirs(d, exist_ok=True)
         path = os.path.join(d, 'orca')
+        lines = ['#!/bin/sh']
+        if log is not None:
+            lines.append('printf "%%s\\n" "$*" >> %s' % shlex.quote(log))
+        if created is not None:
+            lines.append('if [ "$1 $2" = "tab create" ]; then printf %s '
+                         + shlex.quote(created) + '; fi')
+        lines.append('exit %d' % rc)
         with open(path, 'w', encoding='utf-8') as f:
-            f.write('#!/bin/sh\nexit 0\n')
+            f.write('\n'.join(lines) + '\n')
         os.chmod(path, 0o755)
         return d
 
-    def save_config(self, value):
+    def stub_open(self, rc=0, log=None):
+        d = os.path.join(self.tmp, 'bin')
+        os.makedirs(d, exist_ok=True)
+        path = os.path.join(d, 'open')
+        lines = ['#!/bin/sh']
+        if log is not None:
+            lines.append('printf "%%s\\n" "$*" >> %s' % shlex.quote(log))
+        lines.append('exit %d' % rc)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lines) + '\n')
+        os.chmod(path, 0o755)
+        return path
+
+    def browser_env(self, stub, **extra):
+        env = dict(self.serve_env()[2])
+        env['DEADHD_OPEN_BIN'] = stub
+        env.update(extra)
+        return env
+
+    def save_config(self, value, key='open'):
         os.makedirs(os.path.dirname(self.config), exist_ok=True)
         with open(self.config, 'w', encoding='utf-8') as f:
-            json.dump({'open': value}, f)
+            json.dump({key: value}, f)
         return self.config
 
     def serve_env(self):
@@ -2638,16 +2664,20 @@ class OpenScriptTest(unittest.TestCase):
         return root, port, env
 
     def run_open(self, path, worktree_id=None, path_prefix=None, mode=None, config=None,
-                 dry=True, env_extra=None):
+                 dry=True, env_extra=None, term_program=None):
         env = dict(os.environ)
         env['DEADHD_CONFIG'] = self.config if config is None else config
-        env.pop('ORCA_WORKTREE_ID', None)
         env.pop('XDG_CONFIG_HOME', None)
         env.pop('PROGRESS_OPEN_DRY', None)
+        env.pop('DEADHD_OPEN_BIN', None)
+        env.pop('ORCA_WORKTREE_ID', None)
+        env.pop('TERM_PROGRAM', None)
         if dry:
             env['PROGRESS_OPEN_DRY'] = '1'
         if worktree_id is not None:
             env['ORCA_WORKTREE_ID'] = worktree_id
+        if term_program is not None:
+            env['TERM_PROGRAM'] = term_program
         if path_prefix is not None:
             env['PATH'] = path_prefix + os.pathsep + env.get('PATH', '')
         if env_extra:
@@ -2658,43 +2688,53 @@ class OpenScriptTest(unittest.TestCase):
         cmd.append(path)
         return subprocess.run(cmd, capture_output=True, text=True, env=env)
 
-    def test_dry_with_worktree_id_and_orca_opens_tab(self):
+    def test_auto_opens_the_browser(self):
+        page = self.write_file('page.html')
+        stub = self.stub_open()
+        r = self.run_open(page, dry=False, env_extra=self.browser_env(stub))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('opened: browser ' + page, r.stdout)
+
+    def test_dry_opens_the_browser(self):
+        page = self.write_file('page.html')
+        r = self.run_open(page)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('opened: browser ' + page, r.stdout)
+        self.assertIn('dry: /usr/bin/open', r.stdout)
+
+    def test_worktree_id_inside_orca_opens_a_tab(self):
         page = self.write_file('page.html')
         r = self.run_open(page, worktree_id='wt-1', path_prefix=self.fake_orca_dir())
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('opened: orca-tab', r.stdout)
 
-    def test_dry_tab_create_targets_session_workspace(self):
+    def test_term_program_orca_opens_a_tab(self):
+        page = self.write_file('page.html')
+        r = self.run_open(page, term_program='Orca', path_prefix=self.fake_orca_dir())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('opened: orca-tab', r.stdout)
+
+    def test_tab_create_targets_session_workspace(self):
         page = self.write_file('page.html')
         wt = 'repo-1::/work/app::workspace:2'
         r = self.run_open(page, worktree_id=wt, path_prefix=self.fake_orca_dir())
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('--worktree id:' + wt, r.stdout)
 
-    def test_dry_mode_orca_without_worktree_id_omits_worktree(self):
+    def test_mode_orca_without_worktree_id_omits_worktree(self):
         page = self.write_file('page.html')
         r = self.run_open(page, path_prefix=self.fake_orca_dir(), mode='orca')
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('opened: orca-tab', r.stdout)
         self.assertNotIn('--worktree', r.stdout)
-
-    def logging_orca_dir(self, created):
-        d = os.path.join(self.tmp, 'logbin')
-        os.makedirs(d, exist_ok=True)
-        log = os.path.join(self.tmp, 'orca.log')
-        path = os.path.join(d, 'orca')
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write('#!/bin/sh\n'
-                    'echo "$*" >> ' + shlex.quote(log) + '\n'
-                    'if [ "$1 $2" = "tab create" ]; then printf %s '
-                    + shlex.quote(created) + '; fi\n')
-        os.chmod(path, 0o755)
-        return d, log
 
     def test_tab_create_then_switch_brings_tab_forward(self):
         page = self.write_file('page.html')
         wt = 'repo-1::/work/app::workspace:2'
-        d, log = self.logging_orca_dir(
-            json.dumps({'ok': True, 'result': {'browserPageId': 'page-7'}}))
+        log = os.path.join(self.tmp, 'orca.log')
+        d = self.fake_orca_dir(
+            created=json.dumps({'ok': True, 'result': {'browserPageId': 'page-7'}}),
+            log=log)
         r = self.run_open(page, worktree_id=wt, path_prefix=d, dry=False,
                           env_extra=self.serve_env()[2])
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -2708,7 +2748,8 @@ class OpenScriptTest(unittest.TestCase):
 
     def test_tab_create_without_page_id_skips_switch(self):
         page = self.write_file('page.html')
-        d, log = self.logging_orca_dir('not json')
+        log = os.path.join(self.tmp, 'orca.log')
+        d = self.fake_orca_dir(created='not json', log=log)
         r = self.run_open(page, worktree_id='wt-1', path_prefix=d, dry=False,
                           env_extra=self.serve_env()[2])
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -2717,14 +2758,80 @@ class OpenScriptTest(unittest.TestCase):
             calls = f.read().splitlines()
         self.assertEqual(len(calls), 1, calls)
 
-    def test_dry_without_worktree_id_skips_orca(self):
+    def test_orca_installed_outside_orca_opens_the_browser(self):
         page = self.write_file('page.html')
+        log = os.path.join(self.tmp, 'orca.log')
+        d = self.fake_orca_dir(log=log)
+        stub = self.stub_open()
+        r = self.run_open(page, path_prefix=d, dry=False,
+                          env_extra=dict(self.serve_env()[2], DEADHD_OPEN_BIN=stub))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('opened: browser ' + page, r.stdout)
+        self.assertFalse(os.path.exists(log))
+
+    def test_saved_browser_wins_inside_orca(self):
+        page = self.write_file('page.html')
+        self.save_config('browser')
+        log = os.path.join(self.tmp, 'orca.log')
+        d = self.fake_orca_dir(log=log)
+        stub = self.stub_open()
+        r = self.run_open(page, worktree_id='wt-1', path_prefix=d, dry=False,
+                          env_extra=dict(self.serve_env()[2], DEADHD_OPEN_BIN=stub))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('opened: browser ' + page, r.stdout)
+        self.assertFalse(os.path.exists(log))
+
+    def test_saved_orca_opens_a_tab(self):
+        page = self.write_file('page.html')
+        self.save_config('orca')
         r = self.run_open(page, path_prefix=self.fake_orca_dir())
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertNotIn('orca', r.stdout.lower())
-        self.assertTrue(
-            'opened: browser' in r.stdout or 'opened: none' in r.stdout, r.stdout
-        )
+        self.assertIn('opened: orca-tab', r.stdout)
+
+    def test_browser_failure_falls_back_to_claude_artifact(self):
+        page = self.write_file('page.html')
+        stub = self.stub_open(rc=1)
+        r = self.run_open(page, dry=False, env_extra=self.browser_env(stub))
+        self.assertEqual(r.returncode, 3)
+        self.assertEqual(r.stdout.strip(), 'fallback: claude-artifact ' + page)
+        self.assertIn('skip: browser open exited 1', r.stderr)
+
+    def test_browser_opens_the_page_over_http(self):
+        root, port, env = self.serve_env()
+        page = os.path.join(root, 'deadhd-x.html')
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write('<!doctype html><html></html>')
+        log = os.path.join(self.tmp, 'open.log')
+        stub = self.stub_open(log=log)
+        r = self.run_open(page, dry=False, env_extra=dict(env, DEADHD_OPEN_BIN=stub))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), 'opened: browser ' + page)
+        with open(log, encoding='utf-8') as f:
+            opened = f.read().strip()
+        self.assertEqual(opened, 'http://127.0.0.1:%d/deadhd-x.html' % port)
+
+    def test_orca_opens_the_page_over_http(self):
+        root, port, env = self.serve_env()
+        page = os.path.join(root, 'deadhd-x.html')
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write('<!doctype html><html></html>')
+        r = self.run_open(page, mode='orca', dry=False,
+                          path_prefix=self.fake_orca_dir(), env_extra=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines(), [
+            'opened: orca-tab ' + page,
+            'url: http://127.0.0.1:%d/deadhd-x.html' % port,
+        ])
+
+    def test_orca_failure_falls_back_to_the_browser(self):
+        page = self.write_file('page.html')
+        d = self.fake_orca_dir(rc=1)
+        stub = self.stub_open()
+        r = self.run_open(page, mode='orca', path_prefix=d, dry=False,
+                          env_extra=dict(self.serve_env()[2], DEADHD_OPEN_BIN=stub))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('skip: orca-tab', r.stderr)
+        self.assertIn('opened: browser ' + page, r.stdout)
 
     def test_missing_file_exits_2(self):
         r = self.run_open(os.path.join(self.tmp, 'nope.html'))
@@ -2733,68 +2840,56 @@ class OpenScriptTest(unittest.TestCase):
 
     def test_dry_url_encodes_space(self):
         page = self.write_file('a b.html')
-        r = self.run_open(page, worktree_id='wt-1', path_prefix=self.fake_orca_dir())
+        r = self.run_open(page)
         self.assertEqual(r.returncode, 0, r.stderr)
         lines = [l for l in r.stdout.splitlines() if l.startswith('dry: ')]
         self.assertTrue(lines, r.stdout)
         self.assertIn('%20', lines[0])
 
-    def test_mode_browser_skips_orca(self):
+    def test_mode_browser_opens_the_browser(self):
         page = self.write_file('page.html')
-        r = self.run_open(
-            page, worktree_id='wt-1', path_prefix=self.fake_orca_dir(), mode='browser'
-        )
+        stub = self.stub_open()
+        r = self.run_open(page, mode='browser', dry=False,
+                          env_extra=self.browser_env(stub))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertNotIn('orca', r.stdout.lower())
-        self.assertIn('opened: browser', r.stdout)
+        self.assertIn('opened: browser ' + page, r.stdout)
 
     def test_mode_desktop_prints_path(self):
         page = self.write_file('page.html')
-        r = self.run_open(page, worktree_id='wt-1', path_prefix=self.fake_orca_dir(), mode='desktop')
+        r = self.run_open(page, mode='desktop')
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), 'opened: desktop ' + page)
-
-    def test_mode_orca_without_worktree_id_uses_fake_orca(self):
-        page = self.write_file('page.html')
-        r = self.run_open(page, path_prefix=self.fake_orca_dir(), mode='orca')
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn('opened: orca-tab', r.stdout)
 
     def test_saved_desktop_applies_without_mode(self):
         page = self.write_file('page.html')
         self.save_config('desktop')
-        r = self.run_open(page, worktree_id='wt-1', path_prefix=self.fake_orca_dir())
+        r = self.run_open(page)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), 'opened: desktop ' + page)
 
     def test_mode_argument_beats_saved_config(self):
         page = self.write_file('page.html')
         self.save_config('desktop')
-        r = self.run_open(
-            page, worktree_id='wt-1', path_prefix=self.fake_orca_dir(), mode='browser'
-        )
+        r = self.run_open(page, mode='browser')
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn('desktop', r.stdout)
         self.assertIn('opened: browser', r.stdout)
+
+    def test_mode_browser_beats_saved_orca(self):
+        page = self.write_file('page.html')
+        self.save_config('orca')
+        stub = self.stub_open()
+        r = self.run_open(page, worktree_id='wt-1', path_prefix=self.fake_orca_dir(),
+                          mode='browser', dry=False,
+                          env_extra=dict(self.serve_env()[2], DEADHD_OPEN_BIN=stub))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('opened: browser ' + page, r.stdout)
 
     def test_invalid_mode_exits_2(self):
         page = self.write_file('page.html')
         r = self.run_open(page, mode='nope')
         self.assertEqual(r.returncode, 2)
         self.assertTrue(r.stderr.strip())
-
-    def test_orca_opens_the_page_over_http(self):
-        root, port, env = self.serve_env()
-        page = os.path.join(root, 'deadhd-x.html')
-        with open(page, 'w', encoding='utf-8') as f:
-            f.write('<!doctype html><html></html>')
-        r = self.run_open(page, mode='orca', dry=False, path_prefix=self.fake_orca_dir(),
-                          env_extra=env)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout.splitlines(), [
-            'opened: orca-tab ' + page,
-            'url: http://127.0.0.1:%d/deadhd-x.html' % port,
-        ])
 
     def test_desktop_prints_the_http_url(self):
         root, port, env = self.serve_env()
@@ -2995,6 +3090,7 @@ class ShareScriptTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix='progress-share-test-')
         self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.config = os.path.join(self.tmp, 'config', 'config.json')
 
     def write_file(self, name='page.html'):
         path = os.path.join(self.tmp, name)
@@ -3002,8 +3098,24 @@ class ShareScriptTest(unittest.TestCase):
             f.write('<!doctype html><html></html>')
         return path
 
-    def make_orca(self, out, rc=0, log_path=None):
+    def make_im(self, out, rc=0, log_path=None, err=None):
         d = os.path.join(self.tmp, 'bin')
+        os.makedirs(d, exist_ok=True)
+        path = os.path.join(d, 'im')
+        lines = ['#!/bin/sh']
+        if log_path is not None:
+            lines.append('printf "%%s\\n" "$*" >> %s' % shlex.quote(log_path))
+        lines.append('printf "%%s\\n" %s' % shlex.quote(out))
+        if err is not None:
+            lines.append('printf "%%s\\n" %s >&2' % shlex.quote(err))
+        lines.append('exit %d' % rc)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lines) + '\n')
+        os.chmod(path, 0o755)
+        return path
+
+    def make_orca(self, out, rc=0, log_path=None):
+        d = os.path.join(self.tmp, 'orca-bin')
         os.makedirs(d, exist_ok=True)
         path = os.path.join(d, 'orca')
         lines = ['#!/bin/sh']
@@ -3025,12 +3137,30 @@ class ShareScriptTest(unittest.TestCase):
                 os.symlink(shutil.which(tool), link)
         return d
 
-    def run_share(self, args, prefix=None, path=None):
+    def save_config(self, value, key='share'):
+        os.makedirs(os.path.dirname(self.config), exist_ok=True)
+        with open(self.config, 'w', encoding='utf-8') as f:
+            json.dump({key: value}, f)
+        return self.config
+
+    def run_share(self, args, im=None, path_prefix=None, worktree_id=None,
+                  term_program=None, env_extra=None):
         env = dict(os.environ)
-        if path is not None:
-            env['PATH'] = path
-        else:
-            env['PATH'] = prefix + os.pathsep + env.get('PATH', '')
+        env['DEADHD_CONFIG'] = self.config
+        env.pop('XDG_CONFIG_HOME', None)
+        env.pop('DEADHD_IM_BIN', None)
+        env.pop('ORCA_WORKTREE_ID', None)
+        env.pop('TERM_PROGRAM', None)
+        if im is not None:
+            env['DEADHD_IM_BIN'] = im
+        if worktree_id is not None:
+            env['ORCA_WORKTREE_ID'] = worktree_id
+        if term_program is not None:
+            env['TERM_PROGRAM'] = term_program
+        if path_prefix is not None:
+            env['PATH'] = path_prefix + os.pathsep + env.get('PATH', '')
+        if env_extra:
+            env.update(env_extra)
         return subprocess.run(
             ['bash', os.path.join(HERE, 'share.sh')] + list(args),
             capture_output=True, text=True, env=env,
@@ -3038,41 +3168,158 @@ class ShareScriptTest(unittest.TestCase):
 
     def test_success_prints_share_url(self):
         page = self.write_file()
-        d = self.make_orca('{"ok":true,"result":{"shareUrl":"https://example.com/a"}}')
-        r = self.run_share([page], prefix=d)
+        im = self.make_im('{"url":"https://im.example/a"}')
+        r = self.run_share([page], im=im)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout.strip(), 'shared: https://example.com/a')
+        self.assertEqual(r.stdout.strip(), 'shared: https://im.example/a')
 
-    def test_update_passes_update_arguments(self):
-        page = self.write_file()
+    def test_push_names_the_file_slug(self):
+        page = self.write_file('deadhd-My Task!.html')
         log = os.path.join(self.tmp, 'args.log')
-        d = self.make_orca(
-            '{"ok":true,"result":{"shareUrl":"https://example.com/b"}}', log_path=log
-        )
-        r = self.run_share(['--update', page], prefix=d)
+        im = self.make_im('{"url":"https://im.example/b"}', log_path=log)
+        r = self.run_share([page], im=im)
         self.assertEqual(r.returncode, 0, r.stderr)
         with open(log, encoding='utf-8') as f:
             recorded = f.read().strip()
-        self.assertEqual(recorded, 'artifacts update %s --json' % page)
+        self.assertEqual(recorded, 'share push %s --name deadhd-my-task' % page)
 
-    def test_failure_json_falls_back_to_browser(self):
+    def test_update_pushes_the_same_name(self):
+        page = self.write_file('deadhd-a-b.html')
+        log = os.path.join(self.tmp, 'args.log')
+        im = self.make_im('{"url":"https://im.example/c"}', log_path=log)
+        r = self.run_share(['--update', page], im=im)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(log, encoding='utf-8') as f:
+            recorded = f.read().strip()
+        self.assertEqual(recorded, 'share push %s --name deadhd-a-b' % page)
+
+    def test_multiline_json_stdout_with_stderr_warning_shares_the_url(self):
         page = self.write_file()
-        d = self.make_orca('{"ok":false,"error":{"code":"unauthorized"}}', rc=1)
-        r = self.run_share([page], prefix=d)
+        im = self.make_im(
+            '{\n  "url": "https://share.example/x/",\n  "files": 1\n}',
+            err='warning: noisy', rc=0,
+        )
+        r = self.run_share([page], im=im)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), 'shared: https://share.example/x/')
+        self.assertIn('warning: noisy', r.stderr)
+
+    def test_failure_json_falls_back_to_claude_artifact(self):
+        page = self.write_file()
+        im = self.make_im('{"error":{"code":"unauthorized"}}', rc=1)
+        r = self.run_share([page], im=im)
         self.assertEqual(r.returncode, 3)
-        self.assertEqual(r.stdout.strip(), 'fallback: browser')
+        self.assertEqual(r.stdout.strip(), 'fallback: claude-artifact')
+        self.assertIn('skip: imshare', r.stderr)
         self.assertIn('unauthorized', r.stderr)
 
-    def test_missing_orca_falls_back_to_browser(self):
+    def test_missing_im_falls_back_to_claude_artifact(self):
         page = self.write_file()
-        r = self.run_share([page], path=self.bare_path())
+        r = self.run_share(['--target', 'imshare', page],
+                           im=os.path.join(self.tmp, 'no-im'))
         self.assertEqual(r.returncode, 3)
-        self.assertEqual(r.stdout.strip(), 'fallback: browser')
-        self.assertIn('orca not found', r.stderr)
+        self.assertEqual(r.stdout.strip(), 'fallback: claude-artifact')
+        self.assertIn('im not found', r.stderr)
+
+    def test_missing_url_falls_back_to_claude_artifact(self):
+        page = self.write_file()
+        im = self.make_im('{"ok":true}')
+        r = self.run_share([page], im=im)
+        self.assertEqual(r.returncode, 3)
+        self.assertEqual(r.stdout.strip(), 'fallback: claude-artifact')
+        self.assertIn('skip: imshare {"ok":true}', r.stderr)
 
     def test_missing_file_exits_2(self):
         page = os.path.join(self.tmp, 'nope.html')
-        r = self.run_share([page], prefix=self.make_orca('{"ok":true}'))
+        r = self.run_share([page], im=self.make_im('{"url":"https://im.example/a"}'))
+        self.assertEqual(r.returncode, 2)
+        self.assertTrue(r.stderr.strip())
+
+    def test_inside_orca_shares_an_orca_artifact(self):
+        page = self.write_file()
+        log = os.path.join(self.tmp, 'orca.log')
+        d = self.make_orca('{"ok":true,"result":{"shareUrl":"https://example.com/a"}}',
+                           log_path=log)
+        r = self.run_share([page], path_prefix=d, worktree_id='wt-1')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), 'shared: https://example.com/a')
+        with open(log, encoding='utf-8') as f:
+            self.assertEqual(f.read().strip(), 'artifacts share %s --json' % page)
+
+    def test_orca_update_passes_update_arguments(self):
+        page = self.write_file()
+        log = os.path.join(self.tmp, 'orca.log')
+        d = self.make_orca('{"ok":true,"result":{"shareUrl":"https://example.com/b"}}',
+                           log_path=log)
+        r = self.run_share(['--update', page], path_prefix=d, worktree_id='wt-1')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(log, encoding='utf-8') as f:
+            self.assertEqual(f.read().strip(), 'artifacts update %s --json' % page)
+
+    def test_orca_installed_outside_orca_uses_imshare(self):
+        page = self.write_file()
+        log = os.path.join(self.tmp, 'orca.log')
+        d = self.make_orca('{"ok":true,"result":{"shareUrl":"https://example.com/c"}}',
+                           log_path=log)
+        im = self.make_im('{"url":"https://im.example/d"}')
+        r = self.run_share([page], im=im, path_prefix=d)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), 'shared: https://im.example/d')
+        self.assertFalse(os.path.exists(log))
+
+    def test_no_share_target_falls_back_to_claude_artifact(self):
+        page = self.write_file()
+        r = self.run_share([page], im=os.path.join(self.tmp, 'no-im'))
+        self.assertEqual(r.returncode, 3)
+        self.assertEqual(r.stdout.strip(), 'fallback: claude-artifact')
+        self.assertIn('no share target', r.stderr)
+
+    def test_saved_artifact_falls_back_immediately(self):
+        page = self.write_file()
+        self.save_config('artifact')
+        log = os.path.join(self.tmp, 'args.log')
+        im = self.make_im('{"url":"https://im.example/e"}', log_path=log)
+        r = self.run_share([page], im=im)
+        self.assertEqual(r.returncode, 3)
+        self.assertEqual(r.stdout.strip(), 'fallback: claude-artifact')
+        self.assertFalse(os.path.exists(log))
+
+    def test_saved_orca_shares_an_orca_artifact_outside_orca(self):
+        page = self.write_file()
+        self.save_config('orca')
+        d = self.make_orca('{"ok":true,"result":{"shareUrl":"https://example.com/f"}}')
+        r = self.run_share([page], path_prefix=d)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), 'shared: https://example.com/f')
+
+    def test_target_flag_beats_saved_config(self):
+        page = self.write_file()
+        self.save_config('artifact')
+        im = self.make_im('{"url":"https://im.example/g"}')
+        r = self.run_share(['--target', 'imshare', page], im=im)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), 'shared: https://im.example/g')
+
+    def test_orca_failure_falls_back_to_claude_artifact(self):
+        page = self.write_file()
+        d = self.make_orca('{"ok":false,"error":{"code":"unauthorized"}}', rc=1)
+        r = self.run_share([page], path_prefix=d, worktree_id='wt-1')
+        self.assertEqual(r.returncode, 3)
+        self.assertEqual(r.stdout.strip(), 'fallback: claude-artifact')
+        self.assertIn('skip: orca-artifact', r.stderr)
+        self.assertIn('unauthorized', r.stderr)
+
+    def test_orca_target_without_orca_falls_back_to_claude_artifact(self):
+        page = self.write_file()
+        r = self.run_share(['--target', 'orca', page],
+                           env_extra={'PATH': self.bare_path()})
+        self.assertEqual(r.returncode, 3)
+        self.assertEqual(r.stdout.strip(), 'fallback: claude-artifact')
+        self.assertIn('orca not found', r.stderr)
+
+    def test_invalid_target_exits_2(self):
+        page = self.write_file()
+        r = self.run_share(['--target', 'nope', page])
         self.assertEqual(r.returncode, 2)
         self.assertTrue(r.stderr.strip())
 

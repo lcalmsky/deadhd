@@ -257,12 +257,13 @@ If you use [Orca](https://onorca.dev), open the [share link](https://share.onorc
 
 | Input | Behavior |
 |---|---|
-| `/deadhd` | Opens the progress page in a browser tab (same as `-h`) |
-| `/deadhd -o` | Publishes as an Orca artifact (a web page with a shareable link). Requires an orca CLI login; falls back to a browser tab on failure |
+| `/deadhd` | Opens the progress page beside the terminal (same as `-b`). Inside Orca it is an Orca tab, otherwise the system default browser |
+| `/deadhd -s` | Publishes a shared copy: an Orca artifact inside Orca, imshare when the `im` CLI is there, otherwise a Claude artifact. `-o` is the old name |
 | `/deadhd -c` | Publishes as a Claude artifact |
 | `/deadhd setup` | Chooses the default open location, display, theme, and font again. Choosing the band or the status line asks next whether to draw the session HUD |
 | `/deadhd hub` | Opens the hub page that gathers this machine's sessions |
 | `/deadhd --open <mode>` | Opens in a different location for this run only |
+| `/deadhd --target <target>` | Shares through a different target for this run only (`auto`, `orca`, `imshare`, `artifact`) |
 | `/deadhd --view <display>` | Draws in a different display for this run only |
 | `/deadhd --theme <theme>` | Renders with a different theme for this run only |
 | `/deadhd --font <preset>` | Renders this run with a different heading font |
@@ -278,7 +279,7 @@ While the band or the status line is showing in Claude Code:
 
 ## Settings
 
-On the first run, it asks once for the open location, the display, the theme, and the font, and the chosen values are reused from the next run on. Choosing the band or the status line as the display asks next whether to draw the session HUD. `/deadhd setup` lets you choose them again at any time. The config file is `~/.config/deadhd/config.json`, created under `XDG_CONFIG_HOME` when that is set. In the commands below, `<skill-dir>` is `~/.claude/skills/deadhd` for a skill-folder install; for a plugin install it is the `installPath` of `deadhd@deadhd` in `~/.claude/plugins/installed_plugins.json` followed by `/skills/deadhd` (for example `~/.claude/plugins/cache/deadhd/deadhd/1.13.2/skills/deadhd`). The plugin path changes with each version, so `/deadhd setup` changes the same values without looking it up.
+On the first run, it asks once for the open location, the share target, the display, the theme, and the font, and the chosen values are reused from the next run on. Choosing the band or the status line as the display asks next whether to draw the session HUD. `/deadhd setup` lets you choose them again at any time. The config file is `~/.config/deadhd/config.json`, created under `XDG_CONFIG_HOME` when that is set. In the commands below, `<skill-dir>` is `~/.claude/skills/deadhd` for a skill-folder install; for a plugin install it is the `installPath` of `deadhd@deadhd` in `~/.claude/plugins/installed_plugins.json` followed by `/skills/deadhd` (for example `~/.claude/plugins/cache/deadhd/deadhd/1.13.2/skills/deadhd`). The plugin path changes with each version, so `/deadhd setup` changes the same values without looking it up.
 
 The open location uses these values.
 
@@ -288,6 +289,17 @@ The open location uses these values.
 | `orca` | Opens an Orca tab when the `orca` command is available |
 | `browser` | Skips Orca and opens the system browser |
 | `desktop` | Does not open the page; prints only the path. Press that path in the Claude desktop app to open it in the in-app browser panel. You can press the printed http address instead |
+
+The share target uses these values.
+
+| Value | Behavior |
+|---|---|
+| `auto` | An Orca artifact inside Orca, imshare when the `im` CLI is there, otherwise the Claude artifact |
+| `orca` | Publishes an Orca artifact. Falls back to the Claude artifact on failure |
+| `imshare` | Publishes an imshare copy reachable on the internal network. Falls back to the Claude artifact on failure |
+| `artifact` | Publishes the Claude artifact straight away |
+
+The open location and the share target are each the first of these that exists: the `--open` or `--target` value on this run, the saved `open` or `share` value, and `auto`. `auto` reads the environment itself: a run counts as inside Orca only when `ORCA_WORKTREE_ID` is set or `TERM_PROGRAM` is `Orca` and an `orca` command is available; an installed `orca` alone does not. Change the saved values with `python3 <skill-dir>/config.py set open orca` or `set share imshare`.
 
 The display is one of `band` (recommended), `statusline`, and `html` ([Display views](#display-views)). The theme and font values are in [Themes and fonts](#themes-and-fonts).
 
@@ -362,7 +374,7 @@ A session where no hooks run at all (somewhere that does not load this plugin, s
 | `/tmp/deadhd-<slug>.html` | Progress page |
 | `/tmp/deadhd-hub.html` | Hub page |
 | `/tmp/deadhd-state/<session ID>.json` | Session state. Written by the hooks and `render.py`. Files older than 7 days are cleaned up |
-| `~/.config/deadhd/config.json` | Settings (open location, display, session HUD, theme, font) |
+| `~/.config/deadhd/config.json` | Settings (open location, share target, display, session HUD, theme, font) |
 | `~/.config/deadhd/history.jsonl` | Estimate and actual history |
 | `~/.config/deadhd/writing-rules.md` | Writing rules (optional) |
 
