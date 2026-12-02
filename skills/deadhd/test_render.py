@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """render.py 의 렌더 결과와 입력 검증을 확인한다."""
+import base64
 import json
 import os
 import pathlib
@@ -7,6 +8,7 @@ import re
 import shlex
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -493,6 +495,8 @@ def script_block(html):
     # 데이터 블록 안에 script 태그 글자가 들어 있으면 그것까지 블록으로 세게 된다. 브라우저는
     # 그 글자를 데이터로만 읽으므로, 데이터 요소를 걷어낸 뒤 본문 블록을 찾는다.
     body = re.sub(r'<script id="[^"]*" type="application/json">.*?</script>', '', html, flags=re.S)
+    # 머리말의 테마 부트스트랩은 화면을 그리는 본문 스크립트가 아니므로 세지 않는다.
+    body = re.sub(r'<script id="theme-boot">.*?</script>', '', body, flags=re.S)
     blocks = re.findall(r'<script>(.*?)</script>', body, re.S)
     assert len(blocks) == 1, '본문 script 블록이 정확히 하나가 아니다: %d개' % len(blocks)
     return blocks[0]
@@ -6295,6 +6299,290 @@ class StaleMarkTest(unittest.TestCase):
 
         self.assertEqual(tile[0]['text'], '마지막 갱신 10:00')
         self.assertNotIn('stale', (tile[0].get('cls') or '').split())
+
+
+CHROME = os.environ.get('CHROME') or '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+
+
+class ChromeCDP:
+    """헤드리스 Chrome 을 띄우고 DevTools 프로토콜로 뷰포트를 바꾼다.
+
+    Chrome 의 --window-size 는 500px 아래로 내려가지 않아 375px 뷰포트를 만들 수 없다.
+    Emulation.setDeviceMetricsOverride 로 뷰포트만 바꾼다.
+    """
+
+    def __init__(self):
+        self.dir = tempfile.mkdtemp(prefix='deadhd-cdp-')
+        self.proc = subprocess.Popen(
+            [CHROME, '--headless=new', '--disable-gpu', '--no-first-run',
+             '--no-default-browser-check', '--remote-debugging-port=0',
+             '--user-data-dir=' + self.dir, 'about:blank'],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        port_file = os.path.join(self.dir, 'DevToolsActivePort')
+        for _ in range(100):
+            if os.path.exists(port_file) and os.path.getsize(port_file) > 0:
+                break
+            time.sleep(0.1)
+        port = int(open(port_file, encoding='utf-8').read().splitlines()[0])
+        target = next(t for t in json.load(urllib.request.urlopen(
+            'http://127.0.0.1:%d/json/list' % port)) if t['type'] == 'page')
+        path = target['webSocketDebuggerUrl'].split('127.0.0.1:%d' % port, 1)[1]
+        self.sock = socket.create_connection(('127.0.0.1', port))
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.sock.sendall((
+            'GET %s HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nUpgrade: websocket\r\n'
+            'Connection: Upgrade\r\nSec-WebSocket-Key: %s\r\n'
+            'Sec-WebSocket-Version: 13\r\n\r\n' % (path, port, key)).encode())
+        head = b''
+        while b'\r\n\r\n' not in head:
+            head += self.sock.recv(4096)
+        assert head.startswith(b'HTTP/1.1 101'), head
+        self.reader = self.sock.makefile('rb')
+        self.next_id = 0
+
+    def _send(self, method, params):
+        self.next_id += 1
+        payload = json.dumps({'id': self.next_id, 'method': method,
+                              'params': params or {}}).encode()
+        mask = os.urandom(4)
+        length = len(payload)
+        if length < 126:
+            header = bytes([0x81, 0x80 | length])
+        elif length < 65536:
+            header = bytes([0x81, 0xFE]) + struct.pack('>H', length)
+        else:
+            header = bytes([0x81, 0xFF]) + struct.pack('>Q', length)
+        self.sock.sendall(header + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
+        return self.next_id
+
+    def _recv(self):
+        first, second = self.reader.read(2)
+        length = second & 0x7F
+        if length == 126:
+            length = struct.unpack('>H', self.reader.read(2))[0]
+        elif length == 127:
+            length = struct.unpack('>Q', self.reader.read(8))[0]
+        return json.loads(self.reader.read(length))
+
+    def call(self, method, params=None):
+        wanted = self._send(method, params)
+        while True:
+            message = self._recv()
+            if message.get('id') == wanted:
+                return message
+
+    def viewport(self, width, height=900):
+        self.call('Emulation.setDeviceMetricsOverride', {
+            'width': width, 'height': height, 'deviceScaleFactor': 1, 'mobile': False})
+
+    def goto(self, url):
+        self.call('Page.navigate', {'url': url})
+        deadline = time.time() + 10
+        while time.time() < deadline:
+            state = self.call('Runtime.evaluate', {
+                'expression': 'document.readyState', 'returnByValue': True})
+            if state['result']['result'].get('value') == 'complete':
+                return
+            time.sleep(0.1)
+        raise AssertionError('페이지가 10초 안에 로드되지 않았다: ' + url)
+
+    def evaluate(self, expression):
+        result = self.call('Runtime.evaluate', {
+            'expression': expression, 'returnByValue': True})
+        return result['result']['result'].get('value')
+
+    def close(self):
+        try:
+            self.proc.kill()
+            self.proc.wait(timeout=10)
+        except Exception:
+            pass
+        shutil.rmtree(self.dir, True)
+
+
+GLASS_TOKENS = {
+    '--bg': '#F4F7FC', '--glow-1': '#A9CBFF', '--glow-2': '#CFE0FF',
+    '--glass': 'rgba(255,255,255,.62)', '--glass-bar': 'rgba(255,255,255,.72)',
+    '--glass-read': 'rgba(255,255,255,.86)', '--glass-inner': 'rgba(255,255,255,.55)',
+    '--edge': 'rgba(255,255,255,.7)', '--edge-top': 'rgba(255,255,255,.95)',
+    '--shadow': '0 12px 40px rgba(40,70,140,.14)',
+    '--ink': '#191F28', '--body': '#4E5968', '--muted': '#6B7684',
+    '--accent': '#3182F6', '--accent-ink': '#1B64DA', '--accent-fill': '#1B64DA',
+    '--accent-soft': 'rgba(49,130,246,.14)', '--req': '#E45600',
+}
+GLASS_TOKENS_DARK = {
+    '--bg': '#0D1017', '--glow-1': '#1B3E86', '--glow-2': '#13284F',
+    '--glass': 'rgba(28,31,40,.62)', '--glass-bar': 'rgba(22,25,33,.72)',
+    '--glass-read': 'rgba(24,27,35,.88)', '--glass-inner': 'rgba(255,255,255,.06)',
+    '--edge': 'rgba(255,255,255,.09)', '--edge-top': 'rgba(255,255,255,.14)',
+    '--shadow': '0 12px 40px rgba(0,0,0,.45)',
+    '--ink': '#FFFFFF', '--body': '#B3B8C2', '--muted': '#888D97',
+    '--accent': '#5C9CF9', '--accent-ink': '#7DB1FF', '--accent-fill': '#2562B9',
+    '--accent-soft': 'rgba(92,156,249,.18)', '--req': '#FFBB2F',
+}
+GLASS_SCOPE = ':root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"])'
+
+
+def glass_css_section():
+    with open(THEMES_CSS, encoding='utf-8') as f:
+        css = f.read()
+    return css[css.index('유리 판 토큰'):]
+
+
+def first_block(text, selector):
+    match = re.search(re.escape(selector) + r'\s*\{(.*?)\}', text, re.S)
+    assert match is not None, selector + ' 블록을 찾지 못했다'
+    return block_vars(match.group(1))
+
+
+def blend_over(panel, glow):
+    m = re.match(r'rgba\((\d+),(\d+),(\d+),([\d.]+)\)', panel)
+    assert m, panel
+    alpha = float(m.group(4))
+    base = glow.lstrip('#')
+    return tuple(int(m.group(i + 1)) * alpha + int(base[2 * i:2 * i + 2], 16) * (1 - alpha)
+                 for i in range(3))
+
+
+def contrast_on_channels(foreground, background):
+    lf = relative_luminance(foreground)
+    lb = (0.2126 * srgb_channel(background[0]) + 0.7152 * srgb_channel(background[1])
+          + 0.0722 * srgb_channel(background[2]))
+    return (max(lf, lb) + 0.05) / (min(lf, lb) + 0.05)
+
+
+class GlassRulesTest(unittest.TestCase):
+    def setUp(self):
+        with open(TEMPLATE, encoding='utf-8') as f:
+            self.page = f.read()
+        with open(HUB_TEMPLATE, encoding='utf-8') as f:
+            self.hub = f.read()
+        self.css = glass_css_section()
+
+    def test_tokens_carry_the_listed_values(self):
+        light = first_block(self.css, ':root')
+        dark = first_block(self.css, ':root[data-theme="dark"]')
+        for token, value in GLASS_TOKENS.items():
+            with self.subTest(mode='light', token=token):
+                self.assertEqual(light[token].strip(), value)
+        for token, value in GLASS_TOKENS_DARK.items():
+            with self.subTest(mode='dark', token=token):
+                self.assertEqual(dark[token].strip(), value)
+        system_dark = first_block(self.css, ':root:not([data-theme])')
+        for token, value in GLASS_TOKENS_DARK.items():
+            with self.subTest(mode='system-dark', token=token):
+                self.assertEqual(system_dark[token].strip(), value)
+
+    def test_glass_layers_use_the_listed_blur(self):
+        for snippet in ('blur(24px) saturate(180%)', 'blur(28px) saturate(180%)', 'blur(20px)'):
+            with self.subTest(snippet=snippet):
+                self.assertIn(snippet, self.page)
+                self.assertIn(snippet, self.hub)
+
+    def test_panels_draw_one_edge_without_a_border(self):
+        for name, text in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(template=name):
+                self.assertNotIn('border-left', text)
+                self.assertNotIn('transition: all', text)
+                self.assertNotIn('transition:all', text)
+        self.assertIn('inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow)', self.page)
+        self.assertIn('inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow)', self.hub)
+
+    def test_theme_button_exists_and_reads_the_cookie_first(self):
+        for name, text in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(template=name):
+                self.assertIn('id="theme"', text)
+                self.assertIn('aria-label="다크 모드로"', text)
+                self.assertIn('html-theme=', text)
+                self.assertIn('path=/', text)
+                self.assertIn('localStorage.setItem', text)
+                self.assertIn('themeBtn.hidden = !glassTheme()', text)
+
+    def test_named_themes_keep_their_look_and_hide_the_button(self):
+        for text in (self.page, self.hub):
+            self.assertIn("['neon', 'synthwave', 'matrix', 'nord', 'paper', 'sakura', 'ink']", text)
+            self.assertIn('function glassTheme()', text)
+        self.assertIn(GLASS_SCOPE, self.page)
+        self.assertIn(GLASS_SCOPE, self.hub)
+
+    def test_keys_read_event_code_and_skip_composition(self):
+        for name, text in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(template=name):
+                self.assertIn('e.isComposing', text)
+                self.assertIn('e.code ===', text)
+        for code in ("'KeyK'", "'KeyJ'", "'KeyT'", "'KeyF'", "'Space'", 'Slash'):
+            with self.subTest(code=code):
+                self.assertIn(code, self.page)
+        for code in ("'KeyK'", "'KeyJ'", "'KeyT'", "'Enter'"):
+            with self.subTest(code=code):
+                self.assertIn(code, self.hub)
+
+    def test_no_fixed_bottom_submit_bar(self):
+        for name, text in (('page', self.page), ('hub', self.hub)):
+            for rule in re.findall(r'\{[^}]*position:\s*fixed[^}]*\}', text, re.S):
+                with self.subTest(template=name, rule=rule[:60]):
+                    self.assertNotIn('submit', rule.lower())
+                    self.assertNotIn('.btn', rule)
+
+    def test_contrast_on_the_panel_over_the_brightest_glow(self):
+        light = first_block(self.css, ':root')
+        dark = first_block(self.css, ':root[data-theme="dark"]')
+        cases = [
+            ('light', light, 5.92, 3.84, 4.50),
+            ('dark', dark, 7.06, 4.22, 6.43),
+        ]
+        for name, tokens, want_body, want_muted, want_accent in cases:
+            with self.subTest(mode=name):
+                panel = blend_over(tokens['--glass'], tokens['--glow-1'])
+                body = contrast_on_channels(tokens['--body'], panel)
+                muted = contrast_on_channels(tokens['--muted'], panel)
+                accent = contrast_on_channels(tokens['--accent-ink'], panel)
+                self.assertGreaterEqual(body, 4.5)
+                self.assertGreaterEqual(accent, 4.5)
+                self.assertGreaterEqual(muted, 3.0)
+                self.assertAlmostEqual(body, want_body, delta=0.1)
+                self.assertAlmostEqual(muted, want_muted, delta=0.1)
+                self.assertAlmostEqual(accent, want_accent, delta=0.1)
+        self.assertGreaterEqual(contrast_ratio('#FFFFFF', '#1B64DA'), 4.5)
+        self.assertGreaterEqual(contrast_ratio('#FFFFFF', '#2562B9'), 4.5)
+
+
+@unittest.skipUnless(os.path.exists(CHROME), 'Chrome 이 없어 폭 검사를 건너뛴다')
+class GlassNoHorizontalScrollTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='deadhd-glass-width-')
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.state_dir = os.path.join(self.tmp, 'state')
+        os.makedirs(self.state_dir)
+        self.pages = {}
+        for theme in ('light', 'dark'):
+            out = os.path.join(self.tmp, 'page-%s.html' % theme)
+            r = run_render(EXAMPLE, out, theme=theme, session='glass-' + theme,
+                           env_extra={'DEADHD_STATE_DIR': self.state_dir,
+                                      'DEADHD_NOW': FIXED_NOW})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.pages['page-' + theme] = out
+            hub = os.path.join(self.tmp, 'hub-%s.html' % theme)
+            r = run_hub(self.state_dir, hub, theme=theme,
+                        env_extra={'DEADHD_STATE_DIR': self.state_dir, 'DEADHD_NOW': FIXED_NOW})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.pages['hub-' + theme] = hub
+
+    def test_no_horizontal_scroll_at_375_768_1023_1440(self):
+        cdp = ChromeCDP()
+        self.addCleanup(cdp.close)
+        for name, path in self.pages.items():
+            url = pathlib.Path(path).as_uri()
+            for width in (375, 768, 1023, 1440):
+                with self.subTest(page=name, width=width):
+                    cdp.viewport(width)
+                    cdp.goto(url)
+                    scroll_width, client_width = cdp.evaluate(
+                        '[document.documentElement.scrollWidth, document.documentElement.clientWidth]')
+                    self.assertLessEqual(
+                        scroll_width, client_width,
+                        '%s %dpx 에서 가로로 넘친다: %d > %d'
+                        % (name, width, scroll_width, client_width))
 
 
 if __name__ == '__main__':

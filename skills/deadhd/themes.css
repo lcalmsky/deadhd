@@ -168,3 +168,79 @@
 
 /* 글꼴 변수의 출발점. 테마별·프리셋별 --f-head 는 이 위에서 덮는다. */
 body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: ui-monospace, "SF Mono", monospace; --head-w: 400; --head-ls: -.01em; }
+
+/* ---------- 유리 판 토큰: system · light · dark ----------
+   이름 있는 테마(neon, ink …)는 위 테마 블록이 이 값을 덮어쓰므로 종전 모양을 지킨다.
+   :root 는 모든 문서에 걸리지만 데이터 속성이 붙은 이름 테마가 더 높은 명시도로 이긴다. */
+:root {
+  --bg:#F4F7FC;--bg-2:#FFFFFF;
+  --glass:rgba(255,255,255,.62);--glass-bar:rgba(255,255,255,.72);--glass-read:rgba(255,255,255,.86);--glass-inner:rgba(255,255,255,.55);
+  --edge:rgba(255,255,255,.7);--edge-top:rgba(255,255,255,.95);--shadow:0 12px 40px rgba(40,70,140,.14);
+  --ink:#191F28;--body:#4E5968;--muted:#6B7684;
+  --ink-2:#4E5968;--ink-3:#6B7684;
+  --card:rgba(255,255,255,.62);--card-line:rgba(255,255,255,.7);
+  --track:rgba(25,31,40,.08);--scroll:rgba(25,31,40,.22);--scroll-hover:rgba(25,31,40,.38);
+  --glow-1:#A9CBFF;--glow-2:#CFE0FF;--glow-a:#A9CBFF;--glow-b:#CFE0FF;--glow-c:#A9CBFF;
+  --accent:#3182F6;--accent-ink:#1B64DA;--accent-fill:#1B64DA;--accent-soft:rgba(49,130,246,.14);--req:#E45600;
+  --kbd-bg:rgba(255,255,255,.85);--kbd-line:rgba(25,31,40,.12);
+  --font-body:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme:light;
+}
+:root[data-theme="light"] {
+  --bg:#F4F7FC;--bg-2:#FFFFFF;
+  --glass:rgba(255,255,255,.62);--glass-bar:rgba(255,255,255,.72);--glass-read:rgba(255,255,255,.86);--glass-inner:rgba(255,255,255,.55);
+  --edge:rgba(255,255,255,.7);--edge-top:rgba(255,255,255,.95);--shadow:0 12px 40px rgba(40,70,140,.14);
+  --ink:#191F28;--body:#4E5968;--muted:#6B7684;
+  --ink-2:#4E5968;--ink-3:#6B7684;
+  --card:rgba(255,255,255,.62);--card-line:rgba(255,255,255,.7);
+  --track:rgba(25,31,40,.08);--scroll:rgba(25,31,40,.22);--scroll-hover:rgba(25,31,40,.38);
+  --glow-1:#A9CBFF;--glow-2:#CFE0FF;--glow-a:#A9CBFF;--glow-b:#CFE0FF;--glow-c:#A9CBFF;
+  --accent:#3182F6;--accent-ink:#1B64DA;--accent-fill:#1B64DA;--accent-soft:rgba(49,130,246,.14);--req:#E45600;
+  --kbd-bg:rgba(255,255,255,.85);--kbd-line:rgba(25,31,40,.12);
+  --font-body:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg:#0D1017;--bg-2:#14171F;
+    --glass:rgba(28,31,40,.62);--glass-bar:rgba(22,25,33,.72);--glass-read:rgba(24,27,35,.88);--glass-inner:rgba(255,255,255,.06);
+    --edge:rgba(255,255,255,.09);--edge-top:rgba(255,255,255,.14);--shadow:0 12px 40px rgba(0,0,0,.45);
+    --ink:#FFFFFF;--body:#B3B8C2;--muted:#888D97;
+    --ink-2:#B3B8C2;--ink-3:#888D97;
+    --card:rgba(28,31,40,.62);--card-line:rgba(255,255,255,.09);
+    --track:rgba(255,255,255,.07);--scroll:rgba(255,255,255,.16);--scroll-hover:rgba(255,255,255,.3);
+    --glow-1:#1B3E86;--glow-2:#13284F;--glow-a:#1B3E86;--glow-b:#13284F;--glow-c:#1B3E86;
+    --accent:#5C9CF9;--accent-ink:#7DB1FF;--accent-fill:#2562B9;--accent-soft:rgba(92,156,249,.18);--req:#FFBB2F;
+    --kbd-bg:rgba(255,255,255,.08);--kbd-line:rgba(255,255,255,.14);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#0D1017;--bg-2:#14171F;
+  --glass:rgba(28,31,40,.62);--glass-bar:rgba(22,25,33,.72);--glass-read:rgba(24,27,35,.88);--glass-inner:rgba(255,255,255,.06);
+  --edge:rgba(255,255,255,.09);--edge-top:rgba(255,255,255,.14);--shadow:0 12px 40px rgba(0,0,0,.45);
+  --ink:#FFFFFF;--body:#B3B8C2;--muted:#888D97;
+  --ink-2:#B3B8C2;--ink-3:#888D97;
+  --card:rgba(28,31,40,.62);--card-line:rgba(255,255,255,.09);
+  --track:rgba(255,255,255,.07);--scroll:rgba(255,255,255,.16);--scroll-hover:rgba(255,255,255,.3);
+  --glow-1:#1B3E86;--glow-2:#13284F;--glow-a:#1B3E86;--glow-b:#13284F;--glow-c:#1B3E86;
+  --accent:#5C9CF9;--accent-ink:#7DB1FF;--accent-fill:#2562B9;--accent-soft:rgba(92,156,249,.18);--req:#FFBB2F;
+  --kbd-bg:rgba(255,255,255,.08);--kbd-line:rgba(255,255,255,.14);
+  color-scheme:dark;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme="light"] { --glass:#FFFFFF; --glass-bar:#FFFFFF; --glass-read:#FFFFFF; }
+  :root[data-theme="dark"] { --glass:#1C1F28; --glass-bar:#1C1F28; --glass-read:#1C1F28; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) { --glass:#1C1F28; --glass-bar:#1C1F28; --glass-read:#1C1F28; }
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, :root[data-theme="light"] { --glass:#FFFFFF; --glass-bar:#FFFFFF; --glass-read:#FFFFFF; }
+  :root[data-theme="dark"] { --glass:#1C1F28; --glass-bar:#1C1F28; --glass-read:#1C1F28; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) { --glass:#1C1F28; --glass-bar:#1C1F28; --glass-read:#1C1F28; }
+  }
+}

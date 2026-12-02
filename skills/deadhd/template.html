@@ -9,6 +9,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+KR:wght@400;700;900&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Gothic+A1:wght@400;700;900&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Hahmlet:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css" rel="stylesheet">
+<script id="theme-boot">
+(function(){var d=document.documentElement,t=d.dataset.theme;
+if(t&&t!=='light'&&t!=='dark')return;
+var m=document.cookie.match(/(?:^|; )html-theme=(light|dark)/),v=m?m[1]:null;
+try{v=v||localStorage.getItem('html-theme')}catch(e){}
+if(v==='light'||v==='dark')d.dataset.theme=v;})();
+</script>
 <style>
 @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 
@@ -103,10 +110,13 @@ h1 .key a { color: inherit; text-decoration: none; }
 }
 
 .goal {
+  position: relative;
   display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; row-gap: 6px;
   margin: 4px 0 16px; padding: 2px 0 2px 16px;
-  border-left: 3px solid;
-  border-image: linear-gradient(var(--done), var(--side)) 1;
+}
+.goal::before {
+  content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 2px;
+  background: linear-gradient(var(--done), var(--side));
 }
 .goal-row { display: contents; }
 .goal-row p { margin: 0; font-size: 16px; color: var(--ink-2); line-height: 1.6; }
@@ -384,7 +394,7 @@ h2.blocked .ic { background: color-mix(in srgb, var(--blocked) 18%, transparent)
 
 .card.blocked { border-color: color-mix(in srgb, var(--blocked) 45%, transparent); }
 .card.blocked h3::before { content: "!"; color: var(--blocked); }
-.card .ask { margin-top: 6px; border-left: 3px solid var(--blocked); padding-left: 10px; }
+.card .ask { margin-top: 6px; box-shadow: inset 3px 0 0 var(--blocked); padding-left: 10px; }
 .card .ask b { color: var(--blocked); }
 [data-fx="max"] .card.blocked { box-shadow: 0 0 40px -8px color-mix(in srgb, var(--blocked) 45%, transparent); }
 
@@ -521,7 +531,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 .cx-card { padding: 14px 16px; min-width: 0; }
 .cx-card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 400; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .cx-card p { margin: 0; color: var(--ink-2); font-size: 13px; }
-.cx-card .cx-ask { margin-top: 6px; border-left: 3px solid var(--blocked); padding-left: 10px; }
+.cx-card .cx-ask { margin-top: 6px; box-shadow: inset 3px 0 0 var(--blocked); padding-left: 10px; }
 .cx-card .cx-ask b { color: var(--blocked); }
 .cx-subs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; }
 .cx-subs li { display: flex; gap: 8px; align-items: center; color: var(--ink-2); }
@@ -825,7 +835,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 [data-theme="ink"] .lane-band.blocked .lane-label::before { background: repeating-linear-gradient(45deg, var(--ink) 0 1.5px, transparent 1.5px 3px); }
 [data-theme="ink"] body[data-fx="max"] h1 .shine { background-image: linear-gradient(100deg, var(--ink) 40%, var(--ink-3) 50%, var(--ink) 60%); }
 [data-theme="ink"] .eyebrow { background: transparent; border-color: var(--ink); }
-[data-theme="ink"] .goal { border-image: none; border-left-color: var(--ink); }
+[data-theme="ink"] .goal::before { background: var(--ink); }
 [data-theme="ink"] .count b { font-family: var(--f-head); font-weight: var(--head-w); letter-spacing: var(--head-ls); font-size: 40px; }
 /* 레인 보드도 색 대신 채움·윤곽·빗금으로 상태를 가른다 */
 [data-theme="ink"] .board { --bd-stall: var(--ink); }
@@ -877,6 +887,168 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 .status-ended, .status-off { opacity: .6; }
 [data-theme="ink"] .status-waiting_permission { background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 6px, transparent 6px 12px); box-shadow: none; border-color: var(--ink); }
 [data-theme="ink"] .status-waiting_permission .status-main { display: inline-flex; padding: 4px 10px; margin-left: -10px; border-radius: 8px; background: var(--bg); }
+
+/* ---------- 유리 판: system · light · dark ---------- */
+.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none;
+  background: radial-gradient(70% 80% at 20% 10%, var(--glow-1) 0, transparent 65%),
+              radial-gradient(60% 70% at 90% 100%, var(--glow-2) 0, transparent 65%), var(--bg); }
+.theme {
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; flex: none;
+  display: none; place-items: center; color: var(--ink); cursor: pointer;
+  background: var(--glass-bar); box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge);
+  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  transition: background-color .15s ease;
+}
+.theme svg { width: 20px; height: 20px; }
+.theme .sun { display: none; }
+:root[data-theme="dark"] .theme .sun { display: block; }
+:root[data-theme="dark"] .theme .moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme .sun { display: block; }
+  :root:not([data-theme="light"]) .theme .moon { display: none; }
+}
+.theme[hidden] { display: none !important; }
+.keyhint {
+  position: fixed; right: 16px; bottom: 16px; z-index: 6;
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px;
+  border: 0; border-radius: 999px; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line);
+}
+.kbd {
+  display: inline-block; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px;
+  font: 500 12px/22px var(--font-mono); text-align: center; color: var(--ink-2);
+  background: var(--track); box-shadow: inset 0 0 0 1px var(--card-line);
+}
+.scrim { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(13,16,23,.28); }
+.scrim.open { display: flex; animation: fade .2s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.keys {
+  width: min(440px, 100%); border-radius: 20px; padding: 24px;
+  background: var(--card); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--card-line);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys {
+  background: var(--glass-read);
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+}
+.keys h2 { margin: 0 0 16px; font-size: 20px; line-height: 29px; }
+.keys dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; margin: 0; font-size: 15px; line-height: 22.5px; color: var(--ink-2); }
+.keys dt { display: flex; gap: 4px; margin: 0; }
+.keys dd { margin: 0; }
+.keys .grp { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.card.is-current { outline: 2px solid var(--accent, var(--now)); outline-offset: 4px; }
+.card.collapsed > :not(h3) { display: none; }
+.card.collapsed h3 { cursor: pointer; }
+
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) body {
+  background: transparent; font-family: var(--font-body); font-variant-numeric: tabular-nums;
+  transition: background-color .2s ease, color .2s ease;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .backdrop { display: block; }
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keyhint {
+  display: inline-flex; color: var(--body); background: var(--glass-bar); box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .kbd {
+  color: var(--body); background: var(--kbd-bg); box-shadow: inset 0 0 0 1px var(--kbd-line);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys dl { color: var(--body); }
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys .grp { color: var(--muted); }
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme { display: grid; }
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme[hidden] { display: none !important; }
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .viewbar {
+  position: sticky; top: 0; z-index: 8; padding: 10px 72px 10px 16px;
+  background: var(--glass-bar);
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 -1px 0 var(--edge);
+  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  border-radius: 0 0 16px 16px;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme {
+  position: fixed; top: 16px; right: max(16px, calc((100vw - 1040px) / 2 + 16px)); z-index: 9;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .star-btn,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .hub-btn {
+  border: 0; background: var(--glass-inner); box-shadow: inset 0 0 0 1px var(--edge);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) h1 {
+  font-family: var(--font-body); font-size: 26px; line-height: 35px; font-weight: 700; letter-spacing: -.01em;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .flow,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .status,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .board,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-glass {
+  background: var(--glass); border: 0; border-radius: 20px;
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card {
+  padding: 24px; transition: outline-color .15s ease, background-color .15s ease;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card:hover {
+  transform: none; box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.now {
+  border: 0; background: var(--glass); box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card h3 {
+  font-size: 20px; line-height: 29px; font-weight: 700;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card p {
+  font-size: 15px; line-height: 22.5px; color: var(--body);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev span,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .meta .chip,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .stat,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .compare {
+  background: var(--glass-inner); border-radius: 12px;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev span { font-size: 13px; }
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ask,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-card .cx-ask {
+  box-shadow: none; padding: 8px 12px; border-radius: 12px; background: var(--glass-inner);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.done h3::before {
+  content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--done); text-shadow: none;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.now h3::before {
+  content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--now);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.left h3::before {
+  content: ""; width: 10px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.side h3::before {
+  content: ""; width: 10px; height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--side) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--side);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.blocked h3::before {
+  content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--req);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .status-waiting_permission {
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1.5px var(--req), var(--shadow);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .fnode.now .node,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .fnode.now .node::before,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .fnode.now .node::after,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-pill i {
+  animation: none;
+}
+@media (max-width: 1023px) {
+  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) main { max-width: 720px; }
+}
+@media (max-width: 767px) {
+  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card { padding: 20px; }
+  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .viewbar { padding: 8px 68px 8px 16px; }
+  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl button { height: 44px; padding: 0 12px; }
+  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .star-btn,
+  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .hub-btn { height: 44px; }
+  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keyhint { height: 44px; }
+  .theme { width: 44px; height: 44px; top: 8px !important; right: 12px !important; }
+}
+@media (hover: none) {
+  .keyhint { display: none !important; }
+}
 </style>
 </head>
 <body data-fx="max">
@@ -895,6 +1067,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   <symbol id="i-link" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 9.5 6.5"/><path d="M7.2 4.8 8.6 3.4a2.6 2.6 0 0 1 3.7 3.7l-1.4 1.4"/><path d="M8.8 11.2 7.4 12.6a2.6 2.6 0 0 1-3.7-3.7l1.4-1.4"/></symbol>
   <symbol id="i-chart" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2.5v11h12"/><path d="M4.5 10.5 7 7l2.5 2L13 4.5"/></symbol>
 </svg>
+<div class="backdrop" aria-hidden="true"></div>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="stars" aria-hidden="true" id="stars"></div>
 
@@ -919,8 +1092,20 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     <span>Star</span>
   </a>
 </div>
+<button class="theme" id="theme" type="button" aria-label="다크 모드로" title="테마 바꾸기 (T)">
+  <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+</button>
 <div id="compact" hidden></div>
 <p class="notice" id="notice" hidden role="status"></p>
+
+<button class="keyhint" id="keyhint" type="button"><span class="kbd">?</span><span id="keyhintText">키 목록</span></button>
+<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-label="키 목록">
+  <div class="keys">
+    <h2 id="keysTitle">키 목록</h2>
+    <dl id="keyList"></dl>
+  </div>
+</div>
 
 <main>
   <span class="eyebrow" id="eyebrow"><span class="dot"></span><span id="eyebrowText"></span></span>
@@ -1059,7 +1244,19 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
       boardLogTitle: '레인 기록',
       boardNoLog: '기록 없음',
       boardRecent: '최근 전이',
-      boardNoTime: '시작 시각이 있는 레인이 없어요'
+      boardNoTime: '시작 시각이 있는 레인이 없어요',
+      themeDark: '다크 모드로',
+      themeLight: '라이트 모드로',
+      keyhint: '키 목록',
+      keysTitle: '키 목록',
+      keysCommon: '모든 페이지',
+      keysPage: '이 페이지',
+      keyOpen: '키 목록 열고 닫기',
+      keyEsc: '입력칸에서 나오기, 창 닫기',
+      keyTheme: '라이트·다크 바꾸기',
+      keyMove: '다음·이전 항목',
+      keyNow: '진행 중 항목으로',
+      keyFold: '지금 항목 접고 펴기'
     },
     en: {
       countDone: 'done',
@@ -1151,7 +1348,19 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
       boardLogTitle: 'Lane log',
       boardNoLog: 'No record',
       boardRecent: 'Recent transitions',
-      boardNoTime: 'No lane has a start time'
+      boardNoTime: 'No lane has a start time',
+      themeDark: '다크 모드로',
+      themeLight: '라이트 모드로',
+      keyhint: 'Key list',
+      keysTitle: 'Key list',
+      keysCommon: 'Every page',
+      keysPage: 'This page',
+      keyOpen: 'Open and close the key list',
+      keyEsc: 'Leave an input, close a window',
+      keyTheme: 'Switch light and dark',
+      keyMove: 'Next and previous item',
+      keyNow: 'Jump to the in-progress item',
+      keyFold: 'Fold and unfold the current item'
     }
   };
 
@@ -1652,8 +1861,10 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     h.appendChild(el('span', 'ic', 'Δ'));
     h.appendChild(document.createTextNode(L.secChanges));
     cards.appendChild(h);
-    data.changes.forEach(c => {
+    data.changes.forEach((c, ci) => {
       const card = el('div', 'card');
+      card.dataset.foldKey = 'change:' + (c.title || String(ci));
+      card.setAttribute('tabindex', '0');
       if (c.title) {
         const h3 = el('h3');
         h3.appendChild(linkify(c.title));
@@ -2064,6 +2275,8 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 
   function cardEl(it, cls) {
     const card = el('div', cls ? 'card ' + cls : 'card');
+    card.dataset.foldKey = it.id || String(it.title || it.label || '');
+    card.setAttribute('tabindex', '0');
     const h3 = el('h3');
     h3.appendChild(linkify(it.title || it.label || ''));
     if (it.badge) {
@@ -2255,7 +2468,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   const saved = prevStates != null ? prevStates : store.get(KEY + ':states');
   if (saved && prevStates == null) body.classList.add('no-entrance');
 
-  if (saved && !reduce) {
+  if (saved && !reduce && !glassTheme()) {
     items.filter(it => it.state === 'done' && saved[it.id] !== 'done').forEach(it => {
       const node = canvasEl.querySelector('.fnode[data-id="' + it.id + '"] > .node');
       if (node) burstAt(node);
@@ -2361,6 +2574,8 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 
   // 다시 그리면서 포커스가 있던 요소가 사라졌으면 같은 키의 새 요소로 되돌린다.
   if (focusKey && (!document.activeElement || document.activeElement === body)) focusTo(focusKey);
+  syncCards(false);
+  syncThemeUi();
   }
   // ---- render() 끝 ----
 
@@ -2398,6 +2613,129 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(() => store.set(KEY + ':scroll', flow.scrollLeft), 200);
   });
+
+  // ---- 테마와 키 ----
+  const rootEl = typeof document !== 'undefined' ? document.documentElement : null;
+  const NAMED_THEMES = ['neon', 'synthwave', 'matrix', 'nord', 'paper', 'sakura', 'ink'];
+  const themeBtn = $('theme');
+  const scrimEl = $('scrim');
+  function themeKey() {
+    return rootEl && rootEl.dataset ? (rootEl.dataset.theme || '') : '';
+  }
+  function glassTheme() { return NAMED_THEMES.indexOf(themeKey()) < 0; }
+  function systemDark() {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function isDark() { const t = themeKey(); return t ? t === 'dark' : systemDark(); }
+  function syncThemeUi() {
+    if (themeBtn) themeBtn.hidden = !glassTheme();
+    if (themeBtn) themeBtn.setAttribute('aria-label', isDark() ? L.themeLight : L.themeDark);
+    if (document.body) document.body.dataset.fx = glassTheme() ? 'glass' : 'max';
+    if ($('keyhintText')) $('keyhintText').textContent = L.keyhint;
+    if ($('keysTitle')) $('keysTitle').textContent = L.keysTitle;
+  }
+  function toggleTheme() {
+    if (!glassTheme()) return;
+    const v = isDark() ? 'light' : 'dark';
+    if (rootEl && rootEl.dataset) rootEl.dataset.theme = v;
+    document.cookie = 'html-theme=' + v + '; path=/; max-age=31536000; SameSite=Lax';
+    try { localStorage.setItem('html-theme', v); } catch (e) { /* 저장할 수 없는 환경에서는 이번 방문에만 적용한다 */ }
+    syncThemeUi();
+  }
+  function fillKeyList() {
+    const dl = $('keyList');
+    if (!dl) return;
+    dl.textContent = '';
+    const group = text => dl.appendChild(el('div', 'grp', text));
+    const row = (keys, text) => {
+      const dt = el('dt');
+      keys.forEach(k => dt.appendChild(el('span', 'kbd', k)));
+      dl.appendChild(dt);
+      dl.appendChild(el('dd', null, text));
+    };
+    group(L.keysCommon);
+    row(['?'], L.keyOpen);
+    row(['Esc'], L.keyEsc);
+    row(['T'], L.keyTheme);
+    row(['K', 'J'], L.keyMove);
+    group(L.keysPage);
+    row(['F'], L.keyNow);
+    row(['Enter', 'Space'], L.keyFold);
+  }
+  function keysOpen(force) {
+    if (!scrimEl) return;
+    const open = force === undefined ? !scrimEl.classList.contains('open') : force;
+    scrimEl.classList.toggle('open', open);
+    if (open) fillKeyList();
+  }
+  let cardCur = -1;
+  const folded = new Set();
+  function cardsNow() {
+    if (typeof document.querySelectorAll !== 'function') return [];
+    return Array.prototype.slice.call(document.querySelectorAll('#blocked .card, #cards .card'));
+  }
+  function syncCards(scroll) {
+    const list = cardsNow();
+    if (cardCur >= list.length) cardCur = list.length - 1;
+    list.forEach((card, i) => {
+      card.classList.toggle('is-current', i === cardCur);
+      const key = card.dataset ? card.dataset.foldKey : '';
+      card.classList.toggle('collapsed', !!key && folded.has(key));
+    });
+    if (scroll && cardCur >= 0 && list[cardCur] && typeof list[cardCur].scrollIntoView === 'function') {
+      list[cardCur].scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    }
+  }
+  function moveCard(delta) {
+    const list = cardsNow();
+    if (!list.length) return;
+    cardCur = cardCur < 0 ? 0 : Math.min(list.length - 1, Math.max(0, cardCur + delta));
+    syncCards(true);
+  }
+  function jumpNow() {
+    const list = cardsNow();
+    const i = list.findIndex(card => card.classList.contains('now'));
+    if (i >= 0) { cardCur = i; syncCards(true); }
+  }
+  function toggleFold() {
+    const card = cardsNow()[cardCur];
+    if (!card || !card.dataset || !card.dataset.foldKey) return;
+    const key = card.dataset.foldKey;
+    if (folded.has(key)) folded.delete(key); else folded.add(key);
+    syncCards(false);
+  }
+  document.addEventListener('keydown', e => {
+    if (!e || e.isComposing) return;
+    const target = e.target;
+    const inField = !!(target && target.closest && target.closest('textarea,input'));
+    if (e.code === 'Escape') {
+      if (scrimEl && scrimEl.classList.contains('open')) keysOpen(false);
+      else if (inField && target.blur) target.blur();
+      return;
+    }
+    if (inField || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Slash' && e.shiftKey) { e.preventDefault(); keysOpen(); return; }
+    if (scrimEl && scrimEl.classList.contains('open')) return;
+    if (e.code === 'KeyK') { e.preventDefault(); moveCard(1); return; }
+    if (e.code === 'KeyJ') { e.preventDefault(); moveCard(-1); return; }
+    if (e.code === 'KeyF') { e.preventDefault(); jumpNow(); return; }
+    if (e.code === 'KeyT') { e.preventDefault(); toggleTheme(); return; }
+    if (e.code === 'Enter' || e.code === 'Space') {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'BUTTON' || tag === 'A') return;
+      if (cardCur >= 0) { e.preventDefault(); toggleFold(); }
+    }
+  });
+  document.addEventListener('click', e => {
+    const card = e.target && e.target.closest ? e.target.closest('.card') : null;
+    if (!card) return;
+    const i = cardsNow().indexOf(card);
+    if (i >= 0) { cardCur = i; syncCards(false); }
+  });
+  if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+  if ($('keyhint')) $('keyhint').addEventListener('click', () => keysOpen());
+  if (scrimEl) scrimEl.addEventListener('click', e => { if (e.target === scrimEl) keysOpen(false); });
+  syncThemeUi();
 
   // ---- 키보드 포커스 복원 ----
   // 재로드(file:// 경로, 템플릿 교체)로 새로 그려지면 포커스가 문서 처음으로 돌아간다. 포커스된 요소의
