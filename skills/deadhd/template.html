@@ -888,15 +888,21 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 [data-theme="ink"] .status-waiting_permission { background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 6px, transparent 6px 12px); box-shadow: none; border-color: var(--ink); }
 [data-theme="ink"] .status-waiting_permission .status-main { display: inline-flex; padding: 4px 10px; margin-left: -10px; border-radius: 8px; background: var(--bg); }
 
-/* ---------- 유리 판: system · light · dark ---------- */
+/* ---------- 유리 판: system · light · dark ----------
+   재질 한 벌: 150° 흰 그라데이션 + 윗변 반사광 + 1px inset edge + backdrop blur.
+   색은 배경 glow 의 블루 한 색뿐이고, 컴포넌트는 흰색·회색·그래파이트만 쓴다. */
 .backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none;
-  background: radial-gradient(70% 80% at 20% 10%, var(--glow-1) 0, transparent 65%),
-              radial-gradient(60% 70% at 90% 100%, var(--glow-2) 0, transparent 65%), var(--bg); }
+  background:
+    radial-gradient(42% 52% at 12% 10%, var(--glow-1) 0, transparent 70%),
+    radial-gradient(36% 46% at 90% 28%, var(--glow-3) 0, transparent 70%),
+    radial-gradient(46% 52% at 62% 98%, var(--glow-1) 0, transparent 70%),
+    radial-gradient(30% 40% at 26% 70%, var(--glow-2) 0, transparent 70%), var(--bg); }
 .theme {
   width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; flex: none;
   display: none; place-items: center; color: var(--ink); cursor: pointer;
-  background: var(--glass-bar); box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge);
-  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--bar-tint), var(--bar-tint));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
+  -webkit-backdrop-filter: blur(32px) saturate(170%); backdrop-filter: blur(32px) saturate(170%);
   transition: background-color .15s ease;
 }
 .theme svg { width: 20px; height: 20px; }
@@ -928,9 +934,9 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   box-shadow: inset 0 0 0 1px var(--card-line);
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys {
-  background: var(--glass-read);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
-  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
 }
 .keys h2 { margin: 0 0 16px; font-size: 20px; line-height: 29px; }
 .keys dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; margin: 0; font-size: 15px; line-height: 22.5px; color: var(--ink-2); }
@@ -947,11 +953,15 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .backdrop { display: block; }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keyhint {
-  display: inline-flex; color: var(--body); background: var(--glass-bar); box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
-  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  display: inline-flex; color: var(--body);
+  background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--bar-tint), var(--bar-tint));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+  -webkit-backdrop-filter: blur(32px) saturate(170%); backdrop-filter: blur(32px) saturate(170%);
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .kbd {
-  color: var(--body); background: var(--kbd-bg); box-shadow: inset 0 0 0 1px var(--kbd-line);
+  color: var(--body);
+  background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--kbd-line);
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys dl { color: var(--body); }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys .grp { color: var(--muted); }
@@ -959,18 +969,22 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme[hidden] { display: none !important; }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .viewbar {
   position: sticky; top: 0; z-index: 8; padding: 10px 72px 10px 16px;
-  background: var(--glass-bar);
-  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 -1px 0 var(--edge);
-  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--bar-tint), var(--bar-tint));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+  -webkit-backdrop-filter: blur(32px) saturate(170%); backdrop-filter: blur(32px) saturate(170%);
   border-radius: 0 0 16px 16px;
 }
+/* 버튼은 탐색 줄 안쪽 오른쪽 끝에 붙인다. 줄 높이 46px(패딩 10 + 26 + 10)에 40px 버튼을 세로 가운데로 둔다. */
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme {
-  position: fixed; top: 16px; right: max(16px, calc((100vw - 1040px) / 2 + 16px)); z-index: 9;
+  position: fixed; top: 3px; right: max(16px, calc((100vw - 1040px) / 2 + 16px)); z-index: 9;
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl,
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .star-btn,
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .hub-btn {
-  border: 0; background: var(--glass-inner); box-shadow: inset 0 0 0 1px var(--edge);
+  border: 0;
+  background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) h1 {
   font-family: var(--font-body); font-size: 26px; line-height: 35px; font-weight: 700; letter-spacing: -.01em;
@@ -980,9 +994,10 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .status,
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .board,
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-glass {
-  background: var(--glass); border: 0; border-radius: 20px;
+  background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--tint), var(--tint));
+  border: 0; border-radius: 20px;
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
-  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card {
   padding: 24px; transition: outline-color .15s ease, background-color .15s ease;
@@ -991,8 +1006,19 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   transform: none; box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.now {
-  border: 0; background: var(--glass); box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+  border: 0;
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1.5px var(--accent), var(--shadow), 0 0 0 4px var(--accent-soft);
 }
+/* 링크가 글자색과 같아지므로 밑줄로 구별한다. 카드 전체가 링크인 .tile·.star-btn 은 뺀다. */
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev a,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .bd-detail .ev a,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-ev a,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-subs a,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) h1 .key a,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-key {
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-key { color: var(--ink); }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card h3 {
   font-size: 20px; line-height: 29px; font-weight: 700;
 }
@@ -1002,13 +1028,21 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev span,
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .meta .chip,
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .stat,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .compare {
-  background: var(--glass-inner); border-radius: 12px;
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .compare,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ask,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-card .cx-ask {
+  border: 0; background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
 }
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev span,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .meta .chip,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .stat,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .compare { border-radius: 12px; }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev span { font-size: 13px; }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ask,
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-card .cx-ask {
-  box-shadow: none; padding: 8px 12px; border-radius: 12px; background: var(--glass-inner);
+  padding: 8px 12px; border-radius: 12px;
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.done h3::before {
   content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--done); text-shadow: none;

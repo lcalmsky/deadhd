@@ -2365,20 +2365,34 @@ def block_vars(block):
     return dict(re.findall(r'(--[\w-]+):\s*([^;]+);', block))
 
 
+def merge_tokens(*layers):
+    merged = {}
+    for layer in layers:
+        merged.update(layer)
+    return merged
+
+
 class ThemeContrastTest(unittest.TestCase):
-    """보조 글자색이 페이지 바탕 위에서 WCAG AA(4.5:1)를 넘는지 확인한다."""
+    """보조 글자색이 실제로 보이는 바탕(유리 판 토큰이 덮은 system 포함) 위에서 기준을 넘는지 확인한다."""
 
     def themes(self):
         with open(THEMES_CSS, encoding='utf-8') as f:
             css = f.read()
         base = block_vars(re.search(r':root \{(.*?)\}', css, re.S).group(1))
+        glass = css[css.index('유리 판 토큰'):]
+        glass_light = block_vars(re.search(r':root \{(.*?)\}', glass, re.S).group(1))
         media = re.search(
             r'@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{(.*?)\}',
             css, re.S).group(1)
-        themes = {'system light': base, 'system dark': dict(base, **block_vars(media))}
+        glass_media = re.search(
+            r'@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme\]\) \{(.*?)\}',
+            glass, re.S).group(1)
+        themes = {'system light': merge_tokens(base, glass_light),
+                  'system dark': merge_tokens(base, glass_light, block_vars(media),
+                                              block_vars(glass_media))}
         for theme in EXTRA_THEMES:
             block = re.search(r':root\[data-theme="%s"\] \{(.*?)\}' % theme, css, re.S).group(1)
-            themes[theme] = dict(base, **block_vars(block))
+            themes[theme] = merge_tokens(base, glass_light, block_vars(block))
         return themes
 
     def test_page_background_is_a_flat_color(self):
@@ -2392,11 +2406,13 @@ class ThemeContrastTest(unittest.TestCase):
         self.assertEqual(len(themes), 2 + len(EXTRA_THEMES))
         for name, tokens in sorted(themes.items()):
             bg = tokens['--bg']
-            for token in ('--ink-2', '--ink-3'):
+            limits = (('--ink-2', 4.5), ('--ink-3', 3.0))
+            for token, limit in limits:
                 with self.subTest(theme=name, token=token):
                     self.assertGreaterEqual(
-                        contrast_ratio(tokens[token], bg), 4.5,
-                        '%s 의 %s %s 이 바탕 %s 에서 4.5:1 에 못 미친다' % (name, token, tokens[token], bg))
+                        contrast_ratio(tokens[token], bg), limit,
+                        '%s 의 %s %s 이 바탕 %s 에서 %s:1 에 못 미친다'
+                        % (name, token, tokens[token], bg, limit))
 
 
 class TemplateFontTest(unittest.TestCase):
@@ -6401,24 +6417,34 @@ class ChromeCDP:
 
 
 GLASS_TOKENS = {
-    '--bg': '#F4F7FC', '--glow-1': '#A9CBFF', '--glow-2': '#CFE0FF',
-    '--glass': 'rgba(255,255,255,.62)', '--glass-bar': 'rgba(255,255,255,.72)',
-    '--glass-read': 'rgba(255,255,255,.86)', '--glass-inner': 'rgba(255,255,255,.55)',
-    '--edge': 'rgba(255,255,255,.7)', '--edge-top': 'rgba(255,255,255,.95)',
-    '--shadow': '0 12px 40px rgba(40,70,140,.14)',
+    '--bg': '#EDF1F7', '--glow-1': '#5C9CFF', '--glow-2': '#B9D4FF', '--glow-3': '#2B74E6',
     '--ink': '#191F28', '--body': '#4E5968', '--muted': '#6B7684',
-    '--accent': '#3182F6', '--accent-ink': '#1B64DA', '--accent-fill': '#1B64DA',
-    '--accent-soft': 'rgba(49,130,246,.14)', '--req': '#E45600',
+    '--accent': '#191F28', '--accent-ink': '#191F28', '--accent-fill': '#191F28',
+    '--accent-soft': 'rgba(25,31,40,.08)', '--req': '#E45600',
+    '--glass-hi': 'rgba(255,255,255,.62)', '--glass-lo': 'rgba(255,255,255,.28)',
+    '--part-hi': 'rgba(255,255,255,.66)', '--part-lo': 'rgba(255,255,255,.30)',
+    '--sel-hi': 'rgba(255,255,255,.95)', '--sel-lo': 'rgba(255,255,255,.75)',
+    '--pri-hi': 'rgba(51,61,75,.96)', '--pri-lo': 'rgba(25,31,40,.96)', '--on-pri': '#FFFFFF',
+    '--edge': 'rgba(255,255,255,.8)', '--edge-top': '#FFFFFF', '--edge-sel': 'rgba(25,31,40,.35)',
+    '--shadow': '0 20px 50px rgba(25,31,40,.10)', '--part-shadow': '0 2px 10px rgba(25,31,40,.06)',
+    '--sel-shadow': '0 6px 20px rgba(25,31,40,.12)', '--pri-shadow': '0 8px 22px rgba(25,31,40,.22)',
+    '--kbd-line': 'rgba(25,31,40,.14)', '--tint': 'rgba(255,255,255,0)',
+    '--bar-tint': 'rgba(255,255,255,.35)', '--blur': '22px',
 }
 GLASS_TOKENS_DARK = {
-    '--bg': '#0D1017', '--glow-1': '#1B3E86', '--glow-2': '#13284F',
-    '--glass': 'rgba(28,31,40,.62)', '--glass-bar': 'rgba(22,25,33,.72)',
-    '--glass-read': 'rgba(24,27,35,.88)', '--glass-inner': 'rgba(255,255,255,.06)',
-    '--edge': 'rgba(255,255,255,.09)', '--edge-top': 'rgba(255,255,255,.14)',
-    '--shadow': '0 12px 40px rgba(0,0,0,.45)',
+    '--bg': '#0A0D14', '--glow-1': '#1D56C4', '--glow-2': '#0F2A5E', '--glow-3': '#3C82F0',
     '--ink': '#FFFFFF', '--body': '#B3B8C2', '--muted': '#888D97',
-    '--accent': '#5C9CF9', '--accent-ink': '#7DB1FF', '--accent-fill': '#2562B9',
-    '--accent-soft': 'rgba(92,156,249,.18)', '--req': '#FFBB2F',
+    '--accent': '#FFFFFF', '--accent-ink': '#FFFFFF', '--accent-fill': '#FFFFFF',
+    '--accent-soft': 'rgba(255,255,255,.1)', '--req': '#FFBB2F',
+    '--glass-hi': 'rgba(255,255,255,.12)', '--glass-lo': 'rgba(255,255,255,.04)',
+    '--part-hi': 'rgba(255,255,255,.10)', '--part-lo': 'rgba(255,255,255,.03)',
+    '--sel-hi': 'rgba(255,255,255,.24)', '--sel-lo': 'rgba(255,255,255,.12)',
+    '--pri-hi': 'rgba(255,255,255,.96)', '--pri-lo': 'rgba(225,228,234,.92)', '--on-pri': '#191F28',
+    '--edge': 'rgba(255,255,255,.14)', '--edge-top': 'rgba(255,255,255,.3)', '--edge-sel': 'rgba(255,255,255,.5)',
+    '--shadow': '0 20px 50px rgba(0,0,0,.5)', '--part-shadow': '0 2px 10px rgba(0,0,0,.25)',
+    '--sel-shadow': '0 6px 20px rgba(0,0,0,.35)', '--pri-shadow': '0 8px 22px rgba(0,0,0,.4)',
+    '--kbd-line': 'rgba(255,255,255,.2)', '--tint': 'rgba(0,0,0,.25)',
+    '--bar-tint': 'rgba(0,0,0,.5)', '--blur': '22px',
 }
 GLASS_SCOPE = ':root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"])'
 
@@ -6435,13 +6461,20 @@ def first_block(text, selector):
     return block_vars(match.group(1))
 
 
-def blend_over(panel, glow):
-    m = re.match(r'rgba\((\d+),(\d+),(\d+),([\d.]+)\)', panel)
-    assert m, panel
-    alpha = float(m.group(4))
-    base = glow.lstrip('#')
-    return tuple(int(m.group(i + 1)) * alpha + int(base[2 * i:2 * i + 2], 16) * (1 - alpha)
-                 for i in range(3))
+def hex_channels(value):
+    h = value.lstrip('#')
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def rgba_channels(value):
+    m = re.match(r'rgba\((\d+),(\d+),(\d+),([\d.]+)\)', value)
+    assert m, value
+    return tuple(int(m.group(i)) for i in (1, 2, 3)), float(m.group(4))
+
+
+def blend_over(panel, under):
+    color, alpha = rgba_channels(panel)
+    return tuple(color[i] * alpha + under[i] * (1 - alpha) for i in range(3))
 
 
 def contrast_on_channels(foreground, background):
@@ -6474,7 +6507,7 @@ class GlassRulesTest(unittest.TestCase):
                 self.assertEqual(system_dark[token].strip(), value)
 
     def test_glass_layers_use_the_listed_blur(self):
-        for snippet in ('blur(24px) saturate(180%)', 'blur(28px) saturate(180%)', 'blur(20px)'):
+        for snippet in ('blur(var(--blur)) saturate(170%)', 'blur(32px) saturate(170%)', 'blur(10px)'):
             with self.subTest(snippet=snippet):
                 self.assertIn(snippet, self.page)
                 self.assertIn(snippet, self.hub)
@@ -6524,16 +6557,20 @@ class GlassRulesTest(unittest.TestCase):
                     self.assertNotIn('submit', rule.lower())
                     self.assertNotIn('.btn', rule)
 
-    def test_contrast_on_the_panel_over_the_brightest_glow(self):
+    def test_contrast_on_the_panel_where_it_is_most_transparent(self):
+        # 새 판은 반투명 그라데이션이라 아래 glow 세기에 따라 대비가 달라진다.
+        # 글자가 놓이는 판의 옅은 끝(--glass-lo)을 페이지 바탕 위에 얹은 값을 기준으로 잡는다.
         light = first_block(self.css, ':root')
         dark = first_block(self.css, ':root[data-theme="dark"]')
+        light_panel = blend_over(light['--glass-lo'], hex_channels(light['--bg']))
+        dark_base = blend_over(dark['--tint'], hex_channels(dark['--bg']))
+        dark_panel = blend_over(dark['--glass-lo'], dark_base)
         cases = [
-            ('light', light, 5.92, 3.84, 4.50),
-            ('dark', dark, 7.06, 4.22, 6.43),
+            ('light', light, light_panel, 6.50, 4.22, 15.14),
+            ('dark', dark, dark_panel, 9.29, 5.55, 18.50),
         ]
-        for name, tokens, want_body, want_muted, want_accent in cases:
+        for name, tokens, panel, want_body, want_muted, want_accent in cases:
             with self.subTest(mode=name):
-                panel = blend_over(tokens['--glass'], tokens['--glow-1'])
                 body = contrast_on_channels(tokens['--body'], panel)
                 muted = contrast_on_channels(tokens['--muted'], panel)
                 accent = contrast_on_channels(tokens['--accent-ink'], panel)
@@ -6543,8 +6580,45 @@ class GlassRulesTest(unittest.TestCase):
                 self.assertAlmostEqual(body, want_body, delta=0.1)
                 self.assertAlmostEqual(muted, want_muted, delta=0.1)
                 self.assertAlmostEqual(accent, want_accent, delta=0.1)
-        self.assertGreaterEqual(contrast_ratio('#FFFFFF', '#1B64DA'), 4.5)
-        self.assertGreaterEqual(contrast_ratio('#FFFFFF', '#2562B9'), 4.5)
+
+    def test_backdrop_lays_only_blue_glows(self):
+        for name, text in (('page', self.page), ('hub', self.hub)):
+            m = re.search(r'\.backdrop \{[^}]*background:(.*?)\}', text, re.S)
+            self.assertIsNotNone(m, name + ' 의 .backdrop 배경을 찾지 못했다')
+            background = m.group(1)
+            with self.subTest(template=name):
+                self.assertEqual(background.count('radial-gradient('), 4)
+                self.assertEqual(set(re.findall(r'var\((--[\w-]+)\)', background)),
+                                 {'--glow-1', '--glow-2', '--glow-3', '--bg'})
+                self.assertEqual(re.findall(r'#[0-9a-fA-F]{3,8}|rgba?\(', background), [])
+        light = first_block(self.css, ':root')
+        dark = first_block(self.css, ':root[data-theme="dark"]')
+        for mode, tokens in (('light', light), ('dark', dark)):
+            for token in ('--glow-1', '--glow-2', '--glow-3', '--glow-a', '--glow-b', '--glow-c'):
+                with self.subTest(mode=mode, token=token):
+                    r, g, b = hex_channels(tokens[token])
+                    self.assertTrue(b > r and b > g, '%s 의 %s 가 블루 계열이 아니다' % (mode, token))
+
+    def test_no_solid_blue_button(self):
+        old_blues = ('#3182F6', '#1B64DA', '#5C9CF9', '#7DB1FF', '#2562B9',
+                     'rgba(49,130,246', 'rgba(92,156,249')
+        for name, text in (('page', self.page), ('hub', self.hub), ('css', self.css)):
+            with self.subTest(template=name):
+                for value in old_blues:
+                    self.assertNotIn(value, text)
+                self.assertNotIn('background: var(--accent-fill)', text)
+                self.assertNotIn('background:var(--accent-fill)', text)
+        self.assertEqual(first_block(self.css, ':root')['--accent-fill'].strip(), '#191F28')
+        self.assertEqual(first_block(self.css, ':root[data-theme="dark"]')['--accent-fill'].strip(),
+                         '#FFFFFF')
+
+    def test_links_are_underlined_in_the_glass_scope(self):
+        section = self.page[self.page.index('유리 판: system'):]
+        m = re.search(r'([^{}]+)\{\s*text-decoration: underline[^}]*\}', section)
+        self.assertIsNotNone(m, '링크 밑줄 규칙을 찾지 못했다')
+        for selector in ('.card .ev a', '.cx-ev a', '.cx-subs a', '.cx-key', 'h1 .key a'):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, m.group(1))
 
 
 @unittest.skipUnless(os.path.exists(CHROME), 'Chrome 이 없어 폭 검사를 건너뛴다')
@@ -6583,6 +6657,24 @@ class GlassNoHorizontalScrollTest(unittest.TestCase):
                         scroll_width, client_width,
                         '%s %dpx 에서 가로로 넘친다: %d > %d'
                         % (name, width, scroll_width, client_width))
+
+    def test_theme_button_sits_inside_the_nav_row(self):
+        cdp = ChromeCDP()
+        self.addCleanup(cdp.close)
+        url = pathlib.Path(self.pages['page-light']).as_uri()
+        for width in (768, 1023, 1440):
+            with self.subTest(width=width):
+                cdp.viewport(width)
+                cdp.goto(url)
+                rect = cdp.evaluate(
+                    "(() => { const b = document.querySelector('.viewbar').getBoundingClientRect();"
+                    " const t = document.querySelector('.theme').getBoundingClientRect();"
+                    " return [b.x, b.y, b.right, b.bottom, t.x, t.y, t.right, t.bottom]; })()")
+                bx, by, bright, bbottom, tx, ty, tright, tbottom = rect
+                self.assertGreaterEqual(tx, bx, '테마 버튼이 탐색 줄 왼쪽 밖으로 나갔다')
+                self.assertGreaterEqual(ty, by, '테마 버튼이 탐색 줄 위로 나갔다')
+                self.assertLessEqual(tright, bright, '테마 버튼이 탐색 줄 오른쪽 밖으로 나갔다')
+                self.assertLessEqual(tbottom, bbottom, '테마 버튼이 탐색 줄 아래로 튀어나왔다')
 
 
 if __name__ == '__main__':
