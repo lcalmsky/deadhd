@@ -241,10 +241,10 @@ Because `skills/deadhd/.claude-plugin/` is copied along, the folder is auto-load
 
 ### Install from Orca
 
-If you use [Orca](https://onorca.dev), open the [share link](https://share.onorca.dev/skills/share/shr_662a95d66a5c15ecd3d26a8f18af3268de7a658f435851ee) and press `Open in Orca`. Orca lets you review the included files and choose where to install.
+If you use [Orca](https://onorca.dev), open the [share link](https://share.orca.dev/skills/share/0fc6a5ca84664673bde2a426bb3aad82) and press `Open in Orca`. Orca lets you review the included files and choose where to install.
 
 > [!NOTE]
-> An Orca share link is a frozen bundle of the files uploaded at publish time. The current link contains v1.15.1, and releases after that are not reflected. For the latest version, install via the plugin or the skill folder.
+> An Orca share link is a frozen bundle of the files uploaded at publish time. The current link contains v1.16.0, and releases after that are not reflected. For the latest version, install via the plugin or the skill folder.
 
 ### Update
 
