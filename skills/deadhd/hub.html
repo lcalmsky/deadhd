@@ -22,6 +22,7 @@ __THEME_CSS__
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { margin: 0; }
 body {
   background: var(--bg);
@@ -31,9 +32,10 @@ body {
   overflow-wrap: break-word;
   line-height: 1.6;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
 }
-.mono { font-family: var(--f-mono); font-size: .92em; }
+.mono { font-family: var(--f-mono); font-size: max(12px, .92em); }
 
 /* ---------- 배경 ---------- */
 .aurora { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0; transition: opacity .8s; }
@@ -63,7 +65,7 @@ h1 {
 }
 .hub-sub { font-family: var(--f-mono); font-size: 12.5px; color: var(--ink-3); }
 /* 타일의 점 스트립과 같은 .dot 클래스를 쓴다. 그러면 ink 테마의 빗금 규칙도 함께 걸린다. */
-.hub-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 11.5px; color: var(--ink-3); }
+.hub-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--ink-3); }
 .hub-legend span { display: inline-flex; align-items: center; gap: 5px; }
 
 /* ---------- 절 ---------- */
@@ -101,10 +103,10 @@ h1 {
 }
 .tile-key {
   display: inline-block; margin-top: 4px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--card-line);
-  font-size: 11.5px; color: var(--ink-3); white-space: nowrap;
+  font-size: 12px; color: var(--ink-3); white-space: nowrap;
 }
 .tile-key a { color: inherit; text-decoration: none; }
-.tile-place { display: inline-block; margin: 4px 8px 0 0; font-size: 11.5px; color: var(--ink-3); }
+.tile-place { display: inline-block; margin: 4px 8px 0 0; font-size: 12px; color: var(--ink-3); }
 .strip { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; }
 .dot { width: 16px; height: 16px; display: inline-block; flex: none; }
 .dot.done { color: var(--done); }
@@ -122,7 +124,7 @@ h1 {
 .tile-eta { white-space: nowrap; }
 .tile-eta b { font-family: var(--f-mono); color: var(--ink); font-weight: 600; }
 .tile-eta .raw { opacity: .6; margin-right: 5px; font-weight: 400; }
-.tile-sub { margin-top: 6px; font-size: 11.5px; color: var(--ink-3); }
+.tile-sub { margin-top: 6px; font-size: 12px; color: var(--ink-3); }
 .tile-ask { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
 
 .tile-wait { border-color: color-mix(in srgb, var(--now) 45%, transparent); box-shadow: 0 0 40px -8px color-mix(in srgb, var(--now) 50%, transparent); }
@@ -148,17 +150,17 @@ details summary {
   font-size: 17px; color: var(--ink-2); cursor: pointer;
 }
 .ended-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
-.ended-list li { display: flex; gap: 10px; align-items: baseline; padding: 6px 2px; border-top: 1px solid var(--card-line); font-size: 12.5px; color: var(--ink-3); }
-.ended-list .e-title { color: var(--ink-2); }
-.ended-list .e-key { font-family: var(--f-mono); font-size: 11px; }
-.ended-list .e-place { font-size: 11px; }
-.ended-list .e-upd { margin-left: auto; font-family: var(--f-mono); font-size: 11px; white-space: nowrap; }
+.ended-list li { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; padding: 6px 2px; border-top: 1px solid var(--card-line); font-size: 12.5px; color: var(--ink-3); }
+.ended-list .e-title { min-width: 0; color: var(--ink-2); }
+.ended-list .e-key { font-family: var(--f-mono); font-size: 12px; }
+.ended-list .e-place { font-size: 12px; }
+.ended-list .e-upd { margin-left: auto; font-family: var(--f-mono); font-size: 12px; white-space: nowrap; }
 #empty { margin-top: 56px; color: var(--ink-3); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
 #empty[hidden] { display: none; }
 #empty p { margin: 0; line-height: 1.6; }
 
 /* ---------- 알림 띠 ---------- */
-.notice { position: fixed; left: 50%; bottom: 18px; z-index: 5; transform: translateX(-50%); margin: 0; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; color: var(--blocked-2); background: var(--card); border: 1px solid color-mix(in srgb, var(--blocked) 45%, transparent); backdrop-filter: blur(16px); }
+.notice { position: fixed; left: 50%; bottom: 18px; z-index: 5; transform: translateX(-50%); margin: 0; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; max-width: calc(100vw - 32px); white-space: normal; color: var(--blocked-2); background: var(--card); border: 1px solid color-mix(in srgb, var(--blocked) 45%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -257,19 +259,23 @@ details summary {
 }
 :root .grid { gap: 16px; }
 :root .tile { padding: 24px; transition: background-color .15s ease, box-shadow .15s ease; }
+@media (hover: hover) {
 :root .tile:hover {
   border-color: transparent;
   background: linear-gradient(150deg, var(--hover-hi), var(--hover-lo)), linear-gradient(var(--tint), var(--tint));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+}
 }
 :root .tile.is-current {
   outline: none;
   background: linear-gradient(150deg, var(--now-hi), var(--now-lo)), linear-gradient(var(--tint), var(--tint));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--now-shadow);
 }
+@media (hover: hover) {
 :root .theme:hover {
   background: linear-gradient(150deg, var(--hover-hi), var(--hover-lo)),
     linear-gradient(var(--bar-tint), var(--bar-tint));
+}
 }
 :root :focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
@@ -319,7 +325,14 @@ details summary {
 }
 :root[data-theme="neat"] .grid { gap: 12px; }
 :root[data-theme="neat"] .tile { padding: 20px; }
-:root[data-theme="neat"] .tile:hover,
+@media (hover: hover) {
+:root[data-theme="neat"] .tile:hover {
+  border-color: var(--card-line);
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  outline: none;
+}
+}
 :root[data-theme="neat"] .tile.is-current {
   border-color: var(--card-line);
   background: var(--card);
@@ -345,6 +358,8 @@ details summary {
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 :root[data-theme="neat"] .badge i { width: 8px; height: 8px; background: currentColor; animation: none; }
+/* 크기를 주지 않으면 SVG 가 기본 300x150 으로 그려져 배지가 판 폭을 넘는다. */
+:root[data-theme="neat"] .badge .badge-ic { width: 14px; height: 14px; flex: none; }
 :root[data-theme="neat"] .tile-wait .badge,
 :root[data-theme="neat"] .tile-idle .badge { color: #8a5a00; background: #fff6e0; }
 :root[data-theme="neat"] .tile-working .badge { color: #0b6fb8; background: #e8f5ff; }
@@ -447,6 +462,12 @@ html:not([data-theme="neat"]) .ca-strip .now small { color: var(--v6-t-now); }
   html:not([data-theme="neat"]) body { padding: 8px 8px 32px; }
   html:not([data-theme="neat"]) main { padding: 20px 16px 24px; }
   html:not([data-theme="neat"]) .tile { padding: 16px; }
+}
+@media (max-width: 1023px) {
+  :root .theme { width: 44px; height: 44px; }
+  :root details summary { padding: 10px 0; margin: -10px 0; }
+  :root .tile-key a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; margin: -15px -2px; }
+  .notice { top: 60px; bottom: auto; }
 }
 </style>
 </head>

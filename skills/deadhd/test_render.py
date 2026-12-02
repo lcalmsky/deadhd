@@ -7265,7 +7265,9 @@ class GlassPixelContrastTest(unittest.TestCase):
                             % (theme, role, width, selector, worst, limit, where))
 
 
-V6_DEMOS = ('cas1820', 'parallel', 'lanes-blocked', 'rolling')
+V6_DEMOS = ('example', 'cas1820', 'parallel', 'lanes-blocked', 'rolling')
+V6_DEMO_FILES = {'example': os.path.join(HERE, 'example.json')}
+CHECKER = os.path.expanduser('~/.agent-lanes/html-check/mobile-check.cjs')
 V6_GLYPHS = ('✓', '▶', '◐', '○', '⚠', 'Δ')
 
 
@@ -7282,7 +7284,8 @@ class V6PageTest(unittest.TestCase):
         for name in V6_DEMOS:
             for theme in ('light', 'dark'):
                 out = os.path.join(cls.tmp, '%s-%s.html' % (name, theme))
-                r = run_render(os.path.join(DEMOS, name + '.json'), out, theme=theme,
+                src = V6_DEMO_FILES.get(name) or os.path.join(DEMOS, name + '.json')
+                r = run_render(src, out, theme=theme,
                                session='v6-%s-%s' % (name, theme),
                                env_extra={'DEADHD_STATE_DIR': cls.state, 'DEADHD_NOW': FIXED_NOW})
                 assert r.returncode == 0, r.stderr
@@ -7291,6 +7294,20 @@ class V6PageTest(unittest.TestCase):
         cls._write_hub_state()
         r = run_hub(cls.state, cls.hub, theme='light',
                     env_extra={'DEADHD_STATE_DIR': cls.state, 'DEADHD_NOW': FIXED_NOW})
+        assert r.returncode == 0, r.stderr
+        cls.hub_dark = os.path.join(cls.tmp, 'hub-dark.html')
+        r = run_hub(cls.state, cls.hub_dark, theme='dark',
+                    env_extra={'DEADHD_STATE_DIR': cls.state, 'DEADHD_NOW': FIXED_NOW})
+        assert r.returncode == 0, r.stderr
+        en_data = load_example()
+        en_data['lang'] = 'en'
+        en_data.pop('lanes', None)
+        en_src = os.path.join(cls.tmp, 'en.json')
+        with open(en_src, 'w', encoding='utf-8') as f:
+            json.dump(en_data, f, ensure_ascii=False)
+        cls.en_page = os.path.join(cls.tmp, 'en-light.html')
+        r = run_render(en_src, cls.en_page, theme='light', session='v6-en',
+                       env_extra={'DEADHD_STATE_DIR': cls.state, 'DEADHD_NOW': FIXED_NOW})
         assert r.returncode == 0, r.stderr
         cls.cdp = ChromeCDP()
 
@@ -7327,24 +7344,27 @@ class V6PageTest(unittest.TestCase):
 
     def test_flow_svg_fits_inside_the_panel(self):
         for name in V6_DEMOS:
-            for width in (1440, 375):
-                with self.subTest(data=name, width=width):
-                    self.load(name, width=width)
-                    values = self.cdp.evaluate(
-                        "(()=>{const c=document.querySelector('#v6chart');"
-                        "const s=c&&c.querySelector('svg');if(!s)return null;"
-                        "const a=s.getBoundingClientRect(),b=c.getBoundingClientRect();"
-                        "return [a.left,a.right,a.width,b.left,b.right,c.clientWidth,"
-                        "document.documentElement.scrollWidth,document.documentElement.clientWidth];})()")
-                    self.assertIsNotNone(values, '흐름 그림을 찾지 못했다')
-                    left, right, svg_w, box_left, box_right, box_w, doc_w, client_w = values
-                    self.assertGreaterEqual(left, box_left - 1)
-                    self.assertLessEqual(right, box_right + 1)
-                    self.assertLessEqual(svg_w, box_w + 1)
-                    self.assertLessEqual(doc_w, client_w, '%dpx 에서 가로로 넘친다' % width)
+            for theme in ('light', 'dark'):
+                for width in (1440, 375):
+                    with self.subTest(data=name, theme=theme, width=width):
+                        self.load(name, theme, width=width)
+                        values = self.cdp.evaluate(
+                            "(()=>{const c=document.querySelector('#v6chart');"
+                            "const s=c&&c.querySelector('svg');if(!s)return null;"
+                            "const a=s.getBoundingClientRect(),b=c.getBoundingClientRect();"
+                            "return [a.left,a.right,a.width,b.left,b.right,c.clientWidth,"
+                            "document.documentElement.scrollWidth,document.documentElement.clientWidth];})()")
+                        self.assertIsNotNone(values, '흐름 그림을 찾지 못했다')
+                        left, right, svg_w, box_left, box_right, box_w, doc_w, client_w = values
+                        self.assertGreaterEqual(left, box_left - 1)
+                        self.assertLessEqual(right, box_right + 1)
+                        self.assertLessEqual(svg_w, box_w + 1)
+                        self.assertLessEqual(doc_w, client_w, '%dpx 에서 가로로 넘친다' % width)
 
     def test_no_text_glyph_icons_on_the_page_or_hub(self):
-        for label, path in (('page', self.pages[('parallel', 'light')]), ('hub', self.hub)):
+        targets = [('page-' + theme, self.pages[('example', theme)]) for theme in ('light', 'dark')]
+        targets += [('hub-' + theme, path) for theme, path in (('light', self.hub), ('dark', self.hub_dark))]
+        for label, path in targets:
             self.cdp.viewport(1440)
             self.cdp.goto(pathlib.Path(path).as_uri())
             text = self.cdp.evaluate('document.body.innerText')
@@ -7359,6 +7379,107 @@ class V6PageTest(unittest.TestCase):
                 bg = self.cdp.evaluate(
                     "getComputedStyle(document.querySelector('#v6chart')).backgroundColor")
                 self.assertEqual(bg, 'rgb(28, 31, 38)')
+
+    def test_node_pick_by_click_enter_space_and_escape(self):
+        self.load('example')
+        picked = self.cdp.evaluate(
+            "(()=>{const ns=document.querySelectorAll('.v6node');const n=ns[1];"
+            "const id=n.getAttribute('data-id');"
+            "n.dispatchEvent(new MouseEvent('click',{bubbles:true}));"
+            "const sel=document.querySelector('.v6node.sel');"
+            "return {id:id, head:document.querySelector('#v6main h2').textContent,"
+            "sel:sel&&sel.getAttribute('data-id')};})()")
+        self.assertIn('선택한', picked['head'], '노드를 눌러도 「지금」 자리가 바뀌지 않았다')
+        self.assertEqual(picked['sel'], picked['id'])
+
+        self.cdp.evaluate(
+            "document.dispatchEvent(new KeyboardEvent('keydown',"
+            "{key:'Escape',code:'Escape',bubbles:true}))")
+        self.assertEqual(self.cdp.evaluate(
+            "document.querySelector('#v6main h2').textContent"), '지금')
+
+        for key, code in (('Enter', 'Enter'), (' ', 'Space')):
+            with self.subTest(key=key):
+                self.cdp.evaluate(
+                    "document.dispatchEvent(new KeyboardEvent('keydown',"
+                    "{key:'Escape',code:'Escape',bubbles:true}))")
+                result = self.cdp.evaluate(
+                    "(()=>{const n=document.querySelectorAll('.v6node')[2];"
+                    "const id=n.getAttribute('data-id');n.focus();"
+                    "n.dispatchEvent(new KeyboardEvent('keydown',{key:'%s',code:'%s',bubbles:true}));"
+                    "const sel=document.querySelector('.v6node.sel');"
+                    "return {id:id, head:document.querySelector('#v6main h2').textContent,"
+                    "sel:sel&&sel.getAttribute('data-id')};})()" % (key, code))
+                self.assertIn('선택한', result['head'])
+                self.assertEqual(result['sel'], result['id'])
+
+    def test_node_enter_does_not_fold_the_card(self):
+        self.load('example')
+        folded = self.cdp.evaluate(
+            "(()=>{const card=document.querySelector('#v6main .card');"
+            "card.querySelector('h3').dispatchEvent(new MouseEvent('click',{bubbles:true}));"
+            "const n=document.querySelectorAll('.v6node')[1];n.focus();"
+            "n.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true}));"
+            "return document.querySelector('#v6main .card').className;})()")
+        self.assertNotIn('collapsed', folded, '노드 Enter 가 카드를 접었다')
+
+    def test_focus_stays_on_node_after_enter_and_redraw(self):
+        self.load('example')
+        result = self.cdp.evaluate(
+            "(()=>{const n=document.querySelectorAll('.v6node')[1];const id=n.getAttribute('data-id');"
+            "n.focus();n.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true}));"
+            "const ae=document.activeElement;"
+            "return {id:id, tag:ae.tagName, key:ae.getAttribute('data-id')};})()")
+        self.assertEqual(result['tag'], 'g')
+        self.assertEqual(result['key'], result['id'])
+        self.cdp.evaluate("window.dispatchEvent(new Event('resize'))")
+        time.sleep(0.4)
+        after = self.cdp.evaluate(
+            "(()=>{const ae=document.activeElement;"
+            "return {tag:ae.tagName, key:ae.getAttribute('data-id')};})()")
+        self.assertEqual(after['tag'], 'g', '다시 그린 뒤 포커스가 BODY 로 갔다')
+        self.assertEqual(after['key'], result['id'], '다시 그린 뒤 포커스가 다른 노드로 갔다')
+
+    def test_same_data_redraw_keeps_focus_in_main(self):
+        self.load('example')
+        href = self.cdp.evaluate(
+            "(()=>{const a=document.querySelector('#v6main .card a');a.focus();"
+            "window.__focusHref=a.getAttribute('href');"
+            "return document.activeElement===a;})()")
+        self.assertTrue(href)
+        self.cdp.evaluate("window.dispatchEvent(new Event('resize'))")
+        time.sleep(0.4)
+        after = self.cdp.evaluate(
+            "(()=>({tag:document.activeElement.tagName,"
+            "inMain:!!document.activeElement.closest('#v6main'),"
+            "href:document.activeElement.getAttribute('href'),"
+            "want:window.__focusHref}))()")
+        self.assertEqual(after['tag'], 'A', '같은 데이터로 다시 그린 뒤 포커스가 풀렸다')
+        self.assertTrue(after['inMain'])
+        self.assertEqual(after['href'], after['want'])
+
+    def test_english_page_has_no_korean_template_words(self):
+        self.cdp.viewport(1440)
+        self.cdp.goto(pathlib.Path(self.en_page).as_uri())
+        result = self.cdp.evaluate(
+            "(()=>({text:document.body.innerText,"
+            "flow:document.querySelector('#v6flow').getAttribute('aria-label'),"
+            "rail:document.querySelector('#v6rail').getAttribute('aria-label')}))()")
+        for word in ('본선', '단계 흐름', '작업 정보'):
+            with self.subTest(word=word):
+                self.assertNotIn(word, result['text'])
+        self.assertEqual(result['flow'], 'Step flow')
+        self.assertEqual(result['rail'], 'Work info')
+
+    @unittest.skipUnless(shutil.which('node') and os.path.exists(CHECKER),
+                         'node 또는 모바일 검사기가 없어 건너뛴다')
+    def test_mobile_checker_passes_page_and_hub(self):
+        for label, path in (('page', self.pages[('example', 'light')]), ('hub', self.hub)):
+            with self.subTest(where=label):
+                r = subprocess.run(['node', CHECKER, path], capture_output=True,
+                                   text=True, timeout=240)
+                self.assertEqual(r.returncode, 0,
+                                 '%s 모바일 검사 실패\n%s\n%s' % (label, r.stdout, r.stderr))
 
     def test_text_only_plan_change_is_visible_in_the_rail(self):
         note = '15:2x 사용자 결정: 한도 알림톡 수신자를 운영자 번호에서 사이트 소유자 번호로 바꿈'
