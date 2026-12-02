@@ -7392,6 +7392,67 @@ class V6PageTest(unittest.TestCase):
                         self.assertLessEqual(svg_w, box_w + 1)
                         self.assertLessEqual(doc_w, client_w, '%dpx 에서 가로로 넘친다' % width)
 
+    def test_flow_text_stays_inside_the_panel_at_every_width(self):
+        js = ("(()=>{const c=document.querySelector('#v6chart');"
+              "const s=c&&c.querySelector('svg');if(!s)return ['흐름 그림 없음'];"
+              "const r=s.getBoundingClientRect(),bad=[];"
+              "s.querySelectorAll('text').forEach(t=>{const b=t.getBoundingClientRect();"
+              "if(b.left<r.left-1||b.right>r.right+1||b.top<r.top-1||b.bottom>r.bottom+1)"
+              "bad.push(t.textContent+' ['+(b.left-r.left).toFixed(1)+','+(b.right-r.right).toFixed(1)+']');});"
+              "return bad;})()")
+        for name in ('example', 'lanes-blocked', 'rolling', 'cas1820'):
+            for width in (375, 600, 768, 800, 1024, 1440):
+                with self.subTest(data=name, width=width):
+                    self.load_fresh(self.pages[(name, 'light')], width=width)
+                    bad = self.cdp.evaluate(js)
+                    self.assertEqual(bad, [], '%s %dpx 에서 흐름 그림 글자가 판 밖으로 나간다: %r'
+                                     % (name, width, bad))
+
+    def tab_to(self, selector, limit=100):
+        self.cdp.evaluate("(()=>{const a=document.activeElement;if(a&&a.blur)a.blur();})()")
+        matches = ("document.activeElement && document.activeElement.matches(%s)"
+                   " && document.activeElement.matches(':focus-visible')" % json.dumps(selector))
+        for _ in range(limit):
+            for kind in ('rawKeyDown', 'keyUp'):
+                self.cdp.call('Input.dispatchKeyEvent', {
+                    'type': kind, 'key': 'Tab', 'code': 'Tab',
+                    'windowsVirtualKeyCode': 9, 'nativeVirtualKeyCode': 9})
+            if self.cdp.evaluate(matches):
+                return True
+        return False
+
+    def test_focus_ring_wraps_the_visible_pill(self):
+        js = ("(()=>{const e=document.querySelector(%s);if(!e)return null;"
+              "const cs=getComputedStyle(e),r=e.getBoundingClientRect();"
+              "const ps=getComputedStyle(e,'::before');const num=v=>parseFloat(v)||0;"
+              "const hasPseudo=ps.content!=='none'&&ps.content!=='';"
+              "const pill=hasPseudo?r.height-num(ps.top)-num(ps.bottom)"
+              ":r.height-num(cs.borderTopWidth)-num(cs.borderBottomWidth);"
+              "const onPseudo=ps.outlineStyle!=='none'&&num(ps.outlineWidth)>0;"
+              "const thick=onPseudo?num(ps.outlineWidth):num(cs.outlineWidth);"
+              "const ring=onPseudo?pill+2*(num(ps.outlineWidth)+num(ps.outlineOffset))"
+              ":r.height+2*(num(cs.outlineWidth)+num(cs.outlineOffset));"
+              "return {fv:e.matches(':focus-visible'),pill:pill,ring:ring,thick:thick,"
+              "onPseudo:onPseudo,eo:cs.outlineStyle+' '+cs.outlineWidth+'px '+cs.outlineOffset,"
+              "po:ps.outlineStyle+' '+ps.outlineWidth+'px '+ps.outlineOffset};})()")
+        # outline 은 getBoundingClientRect 에 잡히지 않아 오프셋·두께로 넓혀 잰다.
+        cases = (('neat-viewbar', self.neat_page, 768, '#v-full'),
+                 ('v6-hub', self.pages[('example', 'light')], 375, '#hubBtn'))
+        for label, path, width, selector in cases:
+            with self.subTest(where=label):
+                self.load_fresh(path, width)
+                self.assertTrue(self.tab_to(selector),
+                                '%s %dpx 에서 키보드 포커스를 %s 에 주지 못했다'
+                                % (label, width, selector))
+                info = self.cdp.evaluate(js % json.dumps(selector))
+                self.assertIsNotNone(info)
+                self.assertTrue(info['fv'], '포커스가 :focus-visible 이 아니다')
+                self.assertGreater(info['thick'], 0, '포커스 테두리가 없다: %r' % info)
+                self.assertLessEqual(
+                    info['ring'], info['pill'] + 2 * info['thick'] + 0.5,
+                    '%s %dpx %s 의 포커스 테두리 높이 %.1f 가 보이는 알약 %.1f 보다 크다 (%r)'
+                    % (label, width, selector, info['ring'], info['pill'], info))
+
     def test_no_text_glyph_icons_on_the_page_or_hub(self):
         targets = [('page-' + theme, self.pages[('example', theme)]) for theme in ('light', 'dark')]
         targets += [('hub-' + theme, path) for theme, path in (('light', self.hub), ('dark', self.hub_dark))]

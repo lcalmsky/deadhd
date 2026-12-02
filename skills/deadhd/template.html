@@ -1682,6 +1682,34 @@ body.v6 .v6name, body.v6 .v6sub {
   :root .cc-chips button[aria-pressed="true"]::before {
     border-color: color-mix(in srgb, var(--done) 45%, transparent);
   }
+  /* 포커스 테두리는 넓힌 누름 상자가 아니라 보이는 알약 둘레에 그린다. */
+  :root[data-theme="neat"] .seg-ctl button:focus-visible { outline-offset: -8px; }
+  :root .cx-key,
+  :root .cx-subs a,
+  :root .ca-rest summary { position: relative; }
+  :root[data-theme="neat"] .star-btn:focus-visible,
+  :root[data-theme="neat"] .hub-btn:focus-visible,
+  body.v6 .theme:focus-visible,
+  :root #meta a.chip:focus-visible,
+  :root .bd-tab:focus-visible,
+  :root .cx-ev a:focus-visible,
+  :root .cc-chips button:focus-visible,
+  :root .cx-key:focus-visible,
+  :root .cx-subs a:focus-visible,
+  :root .ca-rest summary:focus-visible { outline: none; }
+  :root[data-theme="neat"] .star-btn:focus-visible::before,
+  :root[data-theme="neat"] .hub-btn:focus-visible::before,
+  body.v6 .theme:focus-visible::before,
+  :root #meta a.chip:focus-visible::after,
+  :root .bd-tab:focus-visible::before,
+  :root .cx-ev a:focus-visible::before,
+  :root .cc-chips button:focus-visible::before { outline: 2px solid var(--accent); outline-offset: 0; }
+  :root .cx-key:focus-visible::before,
+  :root .cx-subs a:focus-visible::before,
+  :root .ca-rest summary:focus-visible::before {
+    content: ""; position: absolute; left: -4px; right: -4px; top: 12px; bottom: 12px;
+    border: 2px solid var(--accent); border-radius: 4px; pointer-events: none;
+  }
 }
 
 /* v6 휴대폰 상단 바: 시안과 같은 보이는 크기로 되돌리고 누름 면만 44px 로 넓힌다. */
@@ -1712,6 +1740,11 @@ body.v6 .v6name, body.v6 .v6sub {
     background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
     box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  body.v6 .seg-ctl button:focus-visible { outline-offset: -6px; }
+  body.v6 .star-btn:focus-visible, body.v6 .hub-btn:focus-visible { outline: none; }
+  body.v6 .star-btn:focus-visible::before, body.v6 .hub-btn:focus-visible::before {
+    outline: 2px solid var(--accent); outline-offset: 0;
   }
 }
 </style>
@@ -3758,8 +3791,9 @@ body.v6 .v6name, body.v6 .v6sub {
           + `<circle class="v6ring" cx="${x}" cy="${y}" r="22"/>`
           + `<rect x="${x - 24}" y="${y - 24}" width="48" height="48" fill="transparent"/>`
           + station(it, x, y, cap ? lids.length : 1, LC[it.lane % 4], false)
-          + `<text x="${tx}" y="${ly}" text-anchor="${anc}" class="v6name ${it.state}">${escA(it.label)}</text>`
-          + `<text x="${tx}" y="${ly + 17}" text-anchor="${anc}" class="v6sub ${it.state}">${escA(sub)}</text></g>`;
+          // .v6name/.v6sub 의 CSS text-anchor:middle 이 속성값을 이기므로, 끝 열은 인라인으로 되돌린다.
+          + `<text x="${tx}" y="${ly}" text-anchor="${anc}" style="text-anchor:${anc}" class="v6name ${it.state}">${escA(it.label)}</text>`
+          + `<text x="${tx}" y="${ly + 17}" text-anchor="${anc}" style="text-anchor:${anc}" class="v6sub ${it.state}">${escA(sub)}</text></g>`;
       });
     } else {
       W = Math.max(300, Math.round(width || 343));
