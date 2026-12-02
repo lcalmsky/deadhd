@@ -1468,6 +1468,12 @@ class TemplateDomStateTest(unittest.TestCase):
         )
         self.assertEqual([n['text'] for n in self.find(result, 'eta')], ['ETA 10:30 (overdue)'])
 
+    def test_change_with_only_text_is_drawn(self):
+        note = '15:40 사용자 결정: 폴러 주기를 60초에서 10분으로 바꿈'
+        result = self.render_dom([mini_item('a', 'done')], {'changes': [{'text': note}]})
+        texts = [n['text'] for tree in result['nodes'].values() for n in iter_nodes(tree)]
+        self.assertIn(note, texts)
+
 
 DEMOS = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'docs', 'demos')
 LANE_OBJECTS = [{'id': 'msa', 'label': 'msa 서버·콘솔'}, {'id': 'mfe', 'label': 'mfe fo-chat'}]
@@ -7257,6 +7263,108 @@ class GlassPixelContrastTest(unittest.TestCase):
                             worst, limit,
                             '%s %s %dpx %s 의 최저 대비 %.2f < %.1f (%s)'
                             % (theme, role, width, selector, worst, limit, where))
+
+
+V6_DEMOS = ('cas1820', 'parallel', 'lanes-blocked', 'rolling')
+V6_GLYPHS = ('✓', '▶', '◐', '○', '⚠', 'Δ')
+
+
+@unittest.skipUnless(os.path.exists(CHROME), 'Chrome 이 없어 v6 배치 검사를 건너뛴다')
+class V6PageTest(unittest.TestCase):
+    """큰 판 한 장 배치: 흐름 SVG 폭, 글자 기호 없음, 흐름 판 색, changes[].text."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix='deadhd-v6-')
+        cls.state = os.path.join(cls.tmp, 'state')
+        os.makedirs(cls.state)
+        cls.pages = {}
+        for name in V6_DEMOS:
+            for theme in ('light', 'dark'):
+                out = os.path.join(cls.tmp, '%s-%s.html' % (name, theme))
+                r = run_render(os.path.join(DEMOS, name + '.json'), out, theme=theme,
+                               session='v6-%s-%s' % (name, theme),
+                               env_extra={'DEADHD_STATE_DIR': cls.state, 'DEADHD_NOW': FIXED_NOW})
+                assert r.returncode == 0, r.stderr
+                cls.pages[(name, theme)] = out
+        cls.hub = os.path.join(cls.tmp, 'hub.html')
+        cls._write_hub_state()
+        r = run_hub(cls.state, cls.hub, theme='light',
+                    env_extra={'DEADHD_STATE_DIR': cls.state, 'DEADHD_NOW': FIXED_NOW})
+        assert r.returncode == 0, r.stderr
+        cls.cdp = ChromeCDP()
+
+    @classmethod
+    def _write_hub_state(cls):
+        page = os.path.join(cls.tmp, 'hub-session.html')
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write('<html></html>')
+        state = {
+            'sessionId': 'v6-hub', 'out': page, 'view': None, 'status': 'working',
+            'since': '2026-10-03T09:50:00+09:00', 'updatedAt': FIXED_NOW, 'message': None,
+            'lastTool': {'name': 'Bash', 'at': '2026-10-03T09:58:00+09:00', 'durationMs': None},
+            'backgroundTasks': [], 'compactions': {'count': 0, 'lastAt': None},
+            'summary': {
+                'title': 'v6 허브', 'key': 'SHOP-1', 'keyHref': 'https://x.test/SHOP-1',
+                'lang': 'ko', 'updated': None,
+                'counts': {'done': 3, 'now': 1, 'side': 0, 'left': 1, 'blocked': 0}, 'total': 5,
+                'states': ['done', 'done', 'done', 'now', 'left'], 'nowLabel': '배포 검증',
+                'eta': '2026-10-03T10:30:00+09:00', 'renderedAt': FIXED_NOW,
+                'hooked': True, 'allDone': False,
+            },
+        }
+        with open(os.path.join(cls.state, 'v6-hub.json'), 'w', encoding='utf-8') as f:
+            json.dump(state, f, ensure_ascii=False)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.cdp.close()
+        shutil.rmtree(cls.tmp, True)
+
+    def load(self, name, theme='light', width=1440):
+        self.cdp.viewport(width)
+        self.cdp.goto(pathlib.Path(self.pages[(name, theme)]).as_uri())
+
+    def test_flow_svg_fits_inside_the_panel(self):
+        for name in V6_DEMOS:
+            for width in (1440, 375):
+                with self.subTest(data=name, width=width):
+                    self.load(name, width=width)
+                    values = self.cdp.evaluate(
+                        "(()=>{const c=document.querySelector('#v6chart');"
+                        "const s=c&&c.querySelector('svg');if(!s)return null;"
+                        "const a=s.getBoundingClientRect(),b=c.getBoundingClientRect();"
+                        "return [a.left,a.right,a.width,b.left,b.right,c.clientWidth,"
+                        "document.documentElement.scrollWidth,document.documentElement.clientWidth];})()")
+                    self.assertIsNotNone(values, '흐름 그림을 찾지 못했다')
+                    left, right, svg_w, box_left, box_right, box_w, doc_w, client_w = values
+                    self.assertGreaterEqual(left, box_left - 1)
+                    self.assertLessEqual(right, box_right + 1)
+                    self.assertLessEqual(svg_w, box_w + 1)
+                    self.assertLessEqual(doc_w, client_w, '%dpx 에서 가로로 넘친다' % width)
+
+    def test_no_text_glyph_icons_on_the_page_or_hub(self):
+        for label, path in (('page', self.pages[('parallel', 'light')]), ('hub', self.hub)):
+            self.cdp.viewport(1440)
+            self.cdp.goto(pathlib.Path(path).as_uri())
+            text = self.cdp.evaluate('document.body.innerText')
+            for glyph in V6_GLYPHS:
+                with self.subTest(where=label, glyph=glyph):
+                    self.assertNotIn(glyph, text)
+
+    def test_flow_panel_stays_dark_in_both_themes(self):
+        for theme in ('light', 'dark'):
+            with self.subTest(theme=theme):
+                self.load('parallel', theme)
+                bg = self.cdp.evaluate(
+                    "getComputedStyle(document.querySelector('#v6chart')).backgroundColor")
+                self.assertEqual(bg, 'rgb(28, 31, 38)')
+
+    def test_text_only_plan_change_is_visible_in_the_rail(self):
+        note = '15:2x 사용자 결정: 한도 알림톡 수신자를 운영자 번호에서 사이트 소유자 번호로 바꿈'
+        self.load('cas1820')
+        text = self.cdp.evaluate("document.querySelector('#v6rail').innerText")
+        self.assertIn(note, text)
 
 
 if __name__ == '__main__':

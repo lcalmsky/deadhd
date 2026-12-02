@@ -1,0 +1,184 @@
+{
+ "key": "CAS-1820",
+ "keyHref": "https://imweb.atlassian.net/browse/CAS-1820",
+ "links": {
+  "CAS-1820": "https://imweb.atlassian.net/browse/CAS-1820",
+  "msa#20777": "https://github.com/imwebme/msa/pull/20777"
+ },
+ "title": "오픈베타 80%·한도 소진 알림톡의 운영 반영과 소유자 수신 전환",
+ "goal": "리셋권을 받은 사이트에 80% 안내와 한도 소진 안내 알림톡을 운영에서 보내고, 운영자 번호가 없는 사이트가 많아 수신자를 사이트 소유자 번호로 바꾼다.",
+ "doneWhen": "소유자 수신·폴러 10분 주기 변경이 운영에 배포되고, 소유자 번호로 80%·소진 두 건의 실수신이 확인된다.",
+ "lang": "ko",
+ "updated": "2026-12-02 16:04 KST",
+ "meta": [
+  "rd-20261201-174708-cas-1818-80-cas-1819-1822-ba114a",
+  "production",
+  {
+   "text": "msa#20777",
+   "href": "https://github.com/imwebme/msa/pull/20777"
+  }
+ ],
+ "items": [
+  {
+   "id": "apr",
+   "label": "템플릿 승인",
+   "sub": "APR",
+   "state": "done",
+   "title": "카카오 두 템플릿 승인 확인",
+   "body": "wiseON 에서 80% 안내·한도 소진 안내 템플릿이 모두 APR 이고, 버튼 이름 상담 설정 열기가 승인본과 같다.",
+   "evidence": [
+    {
+     "icon": "file",
+     "text": "/tmp/rd-cas1818/ev/s3-wiseon-buttons.txt",
+     "mono": true
+    }
+   ]
+  },
+  {
+   "id": "deploy",
+   "label": "운영 배포",
+   "sub": "2026.12.02-1",
+   "state": "done",
+   "doneAt": "2026-12-02T12:06:16+09:00",
+   "title": "콘솔·서버 운영 배포와 Datadog 확인",
+   "body": "콘솔과 서버를 2026.12.02-1 로 배포했고, 새 버전 서빙과 앱 에러 0건을 확인했다. CAS-1820 을 QA 완료로 전이했다.",
+   "evidence": [
+    {
+     "icon": "run",
+     "text": "콘솔 run 46798748523",
+     "mono": true,
+     "href": "https://github.com/imwebme/msa/actions/runs/46798748523"
+    },
+    {
+     "icon": "run",
+     "text": "서버 run 46798767273",
+     "mono": true,
+     "href": "https://github.com/imwebme/msa/actions/runs/46798767273"
+    },
+    {
+     "icon": "chart",
+     "text": "/tmp/rd-cas1818/ev/s3-prod-dd.md",
+     "mono": true
+    }
+   ]
+  },
+  {
+   "id": "gate",
+   "label": "관문 행",
+   "sub": "적용",
+   "state": "done",
+   "title": "운영 템플릿 관문 행 적용",
+   "body": "관문 행 두 건을 dbwrite 승인으로 넣었고 본문 해시가 PRD 와 같다. 첫 틱에서 고객 사이트 1곳이 수신 번호 없음으로 기록만 남았다.",
+   "evidence": [
+    {
+     "icon": "check",
+     "text": "dbwrite 3a151b9b0b23·eb0a90aebd0b",
+     "mono": true
+    }
+   ]
+  },
+  {
+   "id": "review",
+   "label": "리뷰 좌석",
+   "sub": "pass",
+   "state": "done",
+   "title": "closure 리뷰 좌석",
+   "body": "최종 head 기준 critic 찾기 좌석과 judge 가 모두 pass 이고, CRITICAL·MAJOR 지적은 0건이다.",
+   "stats": [
+    {
+     "kind": "number",
+     "icon": "test",
+     "value": "7,367",
+     "label": "콘솔 단위 테스트 통과"
+    }
+   ],
+   "evidence": [
+    {
+     "icon": "file",
+     "text": "/tmp/rd-cas1818/reviews/s3-code-review-critic-r4.md",
+     "mono": true
+    },
+    {
+     "icon": "file",
+     "text": "/tmp/rd-cas1818/reviews/s3-judge-verdict-r2.md",
+     "mono": true
+    }
+   ]
+  },
+  {
+   "id": "near",
+   "label": "80% 실수신",
+   "sub": "수신 확인",
+   "state": "done",
+   "doneAt": "2026-12-02T15:24:28+09:00",
+   "title": "cs-qa-AI 80% 안내 실수신",
+   "body": "시험 리셋권 행을 넣자 폴러가 80% 안내를 대기 행으로 적재했고, 상세 로그 complete 와 휴대폰 수신을 확인했다.",
+   "evidence": [
+    {
+     "icon": "check",
+     "text": "대기 행 idx 103625477 complete",
+     "mono": true
+    },
+    {
+     "icon": "file",
+     "text": "/tmp/rd-cas1818/ev/s3-owner-facts.md",
+     "mono": true
+    }
+   ]
+  },
+  {
+   "id": "banner",
+   "label": "배너 확인",
+   "sub": "배너 확인",
+   "state": "now",
+   "title": "BO 리셋권 배너 직접 확인",
+   "body": "관문 정지(pending), 한도 1, 사용량 원장 시험 행 1건이 모두 실행됐다. BO 상담 설정에서 도달 배너와 리셋권 쓰기 버튼을 확인한다.",
+   "evidence": [
+    {
+     "icon": "file",
+     "text": "/tmp/rd-cas1818/sql/prod-csqa-limit-1.sql",
+     "mono": true
+    }
+   ]
+  },
+  {
+   "id": "owner",
+   "label": "소유자 수신",
+   "sub": "설계 확정",
+   "state": "left",
+   "title": "소유자 번호 수신과 폴러 10분 주기",
+   "body": "doznut.member.enc_phone 을 AES-256-CBC 로 복호화해 소유자 번호로만 보내고, 폴러 주기를 10분으로 바꾼다. 콘솔 시크릿 등록과 ArgoCD values PR 이 함께 필요하다.",
+   "evidence": [
+    {
+     "icon": "file",
+     "text": "/tmp/rd-cas1818/ev/s3-owner-phone-path.md",
+     "mono": true
+    }
+   ]
+  },
+  {
+   "id": "retest",
+   "label": "소유자 재회귀",
+   "sub": "대기",
+   "state": "left",
+   "title": "소유자 번호 80%·소진 재확인",
+   "body": "새 코드 배포 뒤 알림 행을 지우고, 80% 안내와 소진 안내가 소유자 번호로 오는지 확인한다."
+  },
+  {
+   "id": "close",
+   "label": "보고·종결",
+   "sub": "대기",
+   "state": "left",
+   "title": "보고·PRD·worklog·원장 종결",
+   "body": "CAS-1820 보고 댓글과 검증 완료 전이, PRD 배포 후 현재 동작 갱신, worklog, 원장 S3 done 을 남긴다."
+  }
+ ],
+ "changes": [
+  {
+   "text": "15:2x 사용자 결정: 한도 알림톡 수신자를 운영자 번호에서 사이트 소유자 번호로 바꿈"
+  },
+  {
+   "text": "15:40 사용자 결정: 폴러 주기를 60초에서 10분으로 바꿈"
+  }
+ ]
+}

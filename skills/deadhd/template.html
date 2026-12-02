@@ -1225,6 +1225,303 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   :root[data-theme="neat"] .ncard > .card { padding: 16px 20px; }
   :root[data-theme="neat"] .flow { padding: 20px; }
 }
+
+/* ---------- v6: 노선도 흐름 중심 큰 판 한 장 (W-PAGE-1~11) ----------
+   네임드 테마 `neat` 는 이 배치를 쓰지 않는다. body.v6 는 스크립트가 붙인다. */
+body.v6 {
+  padding: 16px 24px 48px;
+  background: linear-gradient(180deg,
+    var(--v6-top, #4F82E8) 0%, var(--v6-mid, #7FA6EE) 45%, var(--v6-bottom, #B7CDF4) 100%) fixed;
+}
+body.v6 main { display: none; }
+body.v6[data-view]:not([data-view="full"]) main { display: none !important; }
+body.v6[data-view]:not([data-view="full"]) #v6 { display: none; }
+/* 컴팩트 보기에서도 레인 보드는 아래에 남긴다 (예전 화면과 같다) */
+body.v6[data-view]:not([data-view="full"])[data-board] #v6 { display: block; }
+body.v6[data-view]:not([data-view="full"])[data-board] .v6panel {
+  background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body.v6[data-view]:not([data-view="full"])[data-board] .v6panel > :not(.v6board) { display: none; }
+body.v6[data-view]:not([data-view="full"])[data-board] .v6board {
+  margin: 0; padding: 16px; border: 0; border-radius: 20px;
+  background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--tint), var(--tint));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
+}
+body.v6 .backdrop,
+body.v6 .aurora,
+body.v6 .stars { display: none; }
+body.v6 .v6wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; }
+body.v6 .v6panel {
+  border-radius: 20px; overflow: hidden;
+  background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--tint), var(--tint));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
+}
+body.v6 .viewbar {
+  position: static; max-width: none; margin: 0; padding: 10px 12px; border-radius: 0;
+  background: transparent; box-shadow: none; border-bottom: 1px solid var(--line);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body.v6 .theme {
+  position: static; margin-left: 8px; width: 36px; height: 36px;
+}
+body.v6 .v6hd { padding: 24px 32px 12px; }
+body.v6 .v6key { font-size: 13px; font-weight: 500; color: var(--muted); }
+body.v6 .v6key a {
+  color: var(--ink); font-weight: 600; text-decoration: underline;
+  text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+body.v6 .v6hd h1 {
+  margin: 4px 0 0; font-family: var(--font-body); font-size: 24px; line-height: 1.35;
+  font-weight: 700; letter-spacing: -.01em; color: var(--ink);
+}
+body.v6 .v6state { display: flex; align-items: center; gap: 16px; margin-top: 14px; flex-wrap: wrap; }
+body.v6 .v6live { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; font-weight: 700; }
+body.v6 .v6live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--done); flex: none; }
+body.v6 .v6live-dot.now, body.v6 .v6live-dot.done { background: var(--done); box-shadow: 0 0 0 4px color-mix(in srgb, var(--done) 22%, transparent); }
+body.v6 .v6live-dot.wait { background: var(--now); box-shadow: 0 0 0 4px color-mix(in srgb, var(--now) 22%, transparent); }
+body.v6 .v6live-dot.blocked { background: var(--blocked); box-shadow: 0 0 0 4px color-mix(in srgb, var(--blocked) 22%, transparent); }
+body.v6 .v6live-dot.left { background: var(--left); box-shadow: none; }
+body.v6 .v6live small { font-size: 14px; font-weight: 400; color: var(--muted); }
+body.v6 .v6prog { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; flex: 1; min-width: 220px; }
+body.v6 .v6bar { flex: 1; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+body.v6 .v6bar i { display: block; height: 100%; background: var(--accent); }
+body.v6 .v6prog b { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+body.v6 .v6prog .v6done, body.v6 .v6prog .v6eta { font-size: 13px; color: var(--muted); white-space: nowrap; }
+body.v6 .v6eta b { font-family: var(--f-mono); font-size: 13px; font-weight: 600; color: var(--ink); }
+
+/* 지금 필요한 것 */
+body.v6 .v6need { display: grid; gap: 8px; margin: 8px 32px 16px; }
+body.v6 .v6need:empty { display: none; }
+body.v6 .v6needcard {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 12px; align-items: start;
+  padding: 14px 20px; border-radius: 14px;
+  background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
+}
+body.v6 .v6needcard .lb { font-size: 13px; font-weight: 700; }
+body.v6 .v6needcard .tx { grid-column: 2; font-size: 14px; font-weight: 600; color: var(--ink); }
+body.v6 .v6needcard .tx .lnk { color: inherit; }
+
+/* 흐름 그림 */
+body.v6 .v6flow { padding: 4px 16px 12px; }
+body.v6 .v6canvas { background: #1C1F26; border-radius: 16px; overflow: hidden; }
+body.v6 .v6chart svg { display: block; width: 100%; height: auto; }
+body.v6 .v6legend {
+  display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 12px 20px 16px;
+  font-size: 11.5px; color: #9AA3B2;
+}
+body.v6 .v6legend span { display: inline-flex; align-items: center; gap: 6px; }
+body.v6 .v6lg-line { width: 22px; height: 6px; border-radius: 3px; display: inline-block; }
+body.v6 .v6lg-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+body.v6 .v6lg-dot.done { background: #FFFFFF; box-shadow: inset 0 0 0 2px #0E1016; }
+body.v6 .v6lg-dot.now { background: #FF9F1C; box-shadow: inset 0 0 0 2px #FFFFFF; }
+body.v6 .v6lg-dot.blocked { background: #FF4D5E; box-shadow: inset 0 0 0 2px #FFFFFF; }
+body.v6 .v6lg-dot.left { box-shadow: inset 0 0 0 2px #9AA3B2; }
+body.v6 .v6lg-seg { width: 24px; border-top: 3px dashed #9AA3B2; display: inline-block; }
+body.v6 .v6lg-seg.now { border-top-color: #FF9F1C; }
+body.v6 .v6mln { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+body.v6 .v6mplan { stroke-width: 4; stroke-dasharray: 1 8; opacity: .45; }
+body.v6 .v6mgl { fill: none; stroke-width: 14; stroke-linecap: round; opacity: .45; filter: blur(5px); }
+body.v6 .v6mants {
+  fill: none; stroke: #FF9F1C; stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 2 10; animation: v6ants .9s linear infinite;
+}
+body.v6 .v6mng { filter: drop-shadow(0 0 8px #FF9F1C); }
+body.v6 .v6mpulse { transform-box: fill-box; transform-origin: center; animation: v6pulse 1.8s ease-out infinite; }
+@keyframes v6ants { to { stroke-dashoffset: -12; } }
+@keyframes v6pulse { 0% { transform: scale(.55); opacity: .5; } 100% { transform: scale(1.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  body.v6 .v6mants, body.v6 .v6mpulse { animation: none; }
+  body.v6 .v6mpulse { opacity: .2; }
+}
+body.v6 .v6pill { font-family: var(--f-body); font-size: 12.5px; font-weight: 700; fill: #0E1016; }
+body.v6 .v6name { font-family: var(--f-body); font-size: 13px; font-weight: 600; fill: #F4F6FA; text-anchor: middle; }
+body.v6 .v6name.left { fill: #9AA3B2; }
+body.v6 .v6name.now, body.v6 .v6name.side { font-weight: 700; }
+body.v6 .v6name.blocked { fill: #FF8A94; font-weight: 700; }
+body.v6 .v6sub { font-family: var(--f-body); font-size: 11.5px; font-weight: 400; fill: #9AA3B2; text-anchor: middle; }
+body.v6 .v6sub.now, body.v6 .v6sub.side { fill: #FF9F1C; font-weight: 700; }
+body.v6 .v6sub.blocked { fill: #FF4D5E; font-weight: 700; }
+body.v6 .v6node { cursor: pointer; outline: none; }
+body.v6 .v6ring { fill: none; stroke: #FFFFFF; stroke-width: 2; opacity: 0; }
+body.v6 .v6node:focus-visible .v6ring,
+body.v6 .v6node.sel .v6ring { opacity: 1; }
+
+/* 보드 */
+body.v6 .v6board { padding: 8px 32px 24px; border-top: 1px solid var(--line); }
+body.v6 .v6board:empty { display: none; }
+body.v6 .v6board h2 {
+  display: block; margin: 12px 0 8px; font-family: var(--font-body);
+  font-size: 14px; font-weight: 600; color: var(--muted);
+}
+body.v6 .bgrid {
+  display: grid; grid-template-columns: 280px repeat(var(--n, 1), minmax(0, 1fr)); align-items: center;
+}
+body.v6 .bhead {
+  padding: 12px 0 8px; border-bottom: 1px solid var(--line);
+  font-size: 12px; font-weight: 600; color: var(--muted); text-align: center;
+}
+body.v6 .bhead:first-child { text-align: left; }
+body.v6 .bgroup {
+  grid-column: 1 / -1; margin-top: 8px; padding: 16px 0 4px;
+  border-top: 1px solid var(--line);
+  font-size: 13px; font-weight: 700; color: var(--ink);
+}
+body.v6 .bgroup span { margin-left: 6px; font-weight: 500; color: var(--muted); }
+body.v6 .bname { min-width: 0; min-height: 58px; padding: 10px 12px 10px 0; border-top: 1px solid var(--line); }
+body.v6 .bname b { font-size: 14px; font-weight: 600; color: var(--ink); }
+body.v6 .bname u {
+  margin-right: 6px; font-size: 13px; color: var(--muted);
+  text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
+}
+body.v6 .bname small { display: block; font-size: 12px; color: var(--muted); }
+body.v6 .btrack { position: relative; grid-column: 2 / -1; min-height: 58px; border-top: 1px solid var(--line); }
+body.v6 .bl { position: absolute; top: 50%; height: 2.5px; transform: translateY(-50%); background: var(--line); }
+body.v6 .bl.done { background: var(--done); }
+body.v6 .bl.left {
+  height: 0; background: transparent;
+  border-top: 2px dashed color-mix(in srgb, var(--ink-3) 55%, transparent);
+}
+body.v6 .bdot {
+  position: absolute; top: 50%; z-index: 1; display: grid; place-items: center;
+  transform: translate(-50%, -50%);
+}
+body.v6 .bdot svg { width: 100%; height: 100%; }
+body.v6 .bnote {
+  position: absolute; top: calc(50% + 12px); transform: translateX(-50%);
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  body.v6 .bgrid { grid-template-columns: 200px repeat(var(--n, 1), minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  body.v6 .v6board { padding: 8px 16px 20px; }
+  body.v6 .bgrid { grid-template-columns: minmax(0, 1fr); }
+  body.v6 .bhead { display: none; }
+  body.v6 .bname { min-height: 0; padding-bottom: 0; }
+  body.v6 .btrack { grid-column: 1; min-height: 40px; border-top: 0; }
+}
+
+/* 본문 두 칸 */
+body.v6 .v6body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; border-top: 1px solid var(--line); min-width: 0; }
+body.v6 .v6main { padding: 20px 32px 28px; min-width: 0; max-width: 100%; }
+body.v6 .v6rail {
+  padding: 20px 24px 28px; box-shadow: inset 1px 0 0 var(--line); min-width: 0;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+body.v6 .v6main h2, body.v6 .v6rail h2 {
+  display: block; margin: 0 0 12px; font-family: var(--font-body);
+  font-size: 14px; font-weight: 600; color: var(--muted);
+}
+body.v6 .v6main > h2 ~ h2, body.v6 .v6main > div + h2 { margin-top: 24px; }
+body.v6 .card {
+  margin: 0 0 12px; padding: 16px 20px; border-radius: 14px; min-width: 0;
+  background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+body.v6 .card:hover { transform: none; }
+body.v6 .card h3.v6ct {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin: 0; font-size: 16px; font-weight: 700; color: var(--ink);
+}
+body.v6 .card h3.v6ct b { font-size: 16px; color: var(--ink); }
+body.v6 .card h3.v6ct em { font-style: normal; font-size: 13px; font-weight: 700; white-space: nowrap; }
+body.v6 .card h3.v6ct span { margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+body.v6 .card p { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: var(--body); }
+body.v6 .card .ev { min-width: 0; }
+body.v6 .card .ev .mono { overflow-wrap: anywhere; }
+body.v6 .subs { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; }
+body.v6 .subs li {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
+  padding: 4px 10px 4px 8px; border-radius: 999px; background: var(--track); color: var(--muted);
+}
+body.v6 .subs li.done { color: var(--ink); }
+body.v6 .subs li.now, body.v6 .subs li.side {
+  background: color-mix(in srgb, var(--now) 16%, transparent); color: var(--v6-t-now); font-weight: 600;
+}
+body.v6 .subs li.blocked { color: var(--v6-t-blocked); font-weight: 600; }
+body.v6 .v6ic { flex: none; }
+body.v6 .subs .v6ic { width: 14px; height: 14px; }
+body.v6 .v6par { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+body.v6 .v6pc { min-width: 0; padding: 12px 0; border-top: 1px solid var(--line); }
+body.v6 .v6pc-t { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+body.v6 .v6pc-t b { font-size: 14px; font-weight: 600; color: var(--ink); }
+body.v6 .v6pc-t .tag { font-size: 12px; font-weight: 700; white-space: nowrap; }
+body.v6 .v6pc p { margin: 2px 0 0; font-size: 13px; line-height: 1.6; color: var(--body); }
+body.v6 .v6pc .compare { flex: 1 1 auto; margin-top: 8px; }
+body.v6 .v6row {
+  display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--body);
+}
+body.v6 .v6row .v6ic { width: 16px; height: 16px; }
+body.v6 .v6row time { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.v6 .v6dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; }
+body.v6 .v6dl > div { min-width: 0; }
+body.v6 .v6dl dt { margin-bottom: 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+body.v6 .v6dl dd { margin: 0; font-size: 14px; line-height: 1.55; color: var(--body); overflow-wrap: break-word; }
+body.v6 .v6dl dd a, body.v6 .v6dl dd code { overflow-wrap: anywhere; }
+body.v6 .v6dl dd .lnk, body.v6 .v6log .lnk { color: inherit; }
+body.v6 .v6log { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+body.v6 .v6log p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--body); }
+body.v6 .v6log p + p { margin-top: 8px; }
+body.v6 .v6log b { color: var(--ink); }
+body.v6 .v6footer { padding: 0 32px 24px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
+body.v6 .v6footer:empty { display: none; }
+body.v6 .v6empty { margin: 0; font-size: 14px; color: var(--muted); }
+
+/* 컴팩트 보기(스트립 · 타임라인 · 타일)도 같은 판·작은 그림·상태 글자색 */
+body.v6[data-view]:not([data-view="full"]) .viewbar {
+  max-width: 1180px; margin: 0 auto 8px; padding: 10px 12px; border-radius: 16px;
+  background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+body.v6 #compact {
+  margin: 0 auto; padding: 16px; border-radius: 20px;
+  background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--tint), var(--tint));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
+}
+body.v6 .cx-glass { background: linear-gradient(150deg, var(--part-hi), var(--part-lo)); border: 0; box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow); }
+body.v6 .cx-pill { color: var(--v6-t-now); }
+body.v6 .ca-strip .now small, body.v6 .cb-tl > li.now .tag, body.v6 .cc-tile .now { color: var(--v6-t-now); }
+body.v6 .ca-strip .blocked small, body.v6 .cb-tl > li.blocked .tm { color: var(--v6-t-blocked); }
+body.v6 .cb-tl > li.done .tm { color: var(--v6-t-done); }
+body.v6 .cb-tl .tag { color: var(--v6-t-side); border-color: color-mix(in srgb, var(--side) 40%, transparent); }
+
+body.v6 .v6name, body.v6 .v6sub {
+  paint-order: stroke; stroke: #1C1F26; stroke-width: 4px; stroke-linejoin: round;
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  body.v6 .v6name { font-size: 10.5px; }
+  body.v6 .v6sub { font-size: 9.5px; }
+}
+@media (max-width: 1023px) {
+  body.v6 { padding: 12px 16px 40px; }
+  body.v6 .v6body { grid-template-columns: minmax(0, 1fr); }
+  body.v6 .v6rail { box-shadow: none; border-top: 1px solid var(--line); }
+}
+@media (max-width: 600px) {
+  body.v6 { padding: 8px 8px 32px; }
+  body.v6 .v6hd { padding: 20px 16px 8px; }
+  body.v6 .v6hd h1 { font-size: 20px; }
+  body.v6 .v6need { margin: 8px 16px 12px; }
+  body.v6 .v6flow { padding: 4px 8px 8px; }
+  body.v6 .v6main { padding: 16px; }
+  body.v6 .v6rail { padding: 16px; }
+  body.v6 .v6par { grid-template-columns: 1fr; }
+  body.v6 .v6board .board { padding: 8px 16px 20px; }
+  body.v6 .v6footer { padding: 12px 16px 20px; }
+  body.v6 .viewbar { padding: 8px; }
+  body.v6 .seg-ctl { gap: 2px; padding: 1px; }
+  body.v6 .seg-ctl button { padding: 0 5px; font-size: 11px; }
+  body.v6 .star-btn, body.v6 .hub-btn { padding: 0 6px; font-size: 11px; }
+  body.v6 .theme { width: 30px; height: 30px; }
+  body.v6 .v6eta { flex-basis: 100%; text-align: right; }
+}
 </style>
 </head>
 <body data-fx="max">
@@ -1322,6 +1619,21 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 
   <footer id="footer" hidden></footer>
 </main>
+
+<div class="v6wrap" id="v6" hidden>
+  <div class="v6panel">
+    <div class="v6top" id="v6top"></div>
+    <header class="v6hd" id="v6hd"></header>
+    <div class="v6need" id="v6need"></div>
+    <section class="v6flow" id="v6flow" aria-label="단계 흐름"><div class="v6canvas" id="v6chart"></div></section>
+    <section class="v6board" id="v6board"></section>
+    <div class="v6body">
+      <div class="v6main" id="v6main"></div>
+      <aside class="v6rail" id="v6rail" aria-label="작업 정보"></aside>
+    </div>
+    <div class="v6footer" id="v6footer"></div>
+  </div>
+</div>
 
 <script id="progress-data" type="application/json">__PROGRESS_DATA__</script>
 <script>
@@ -1460,7 +1772,21 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
       keyTheme: '라이트·다크 바꾸기',
       keyMove: '다음·이전 항목',
       keyNow: '진행 중 항목으로',
-      keyFold: '지금 항목 접고 펴기'
+      keyFold: '지금 항목 접고 펴기',
+      v6Now: '지금',
+      v6Selected: '선택한 단계 · 지금 단계로 돌아가려면 Esc',
+      v6Parallel: '병행 · 막힘',
+      v6WorkInfo: '작업 정보',
+      v6Identifier: '식별자',
+      v6Updated: '마지막 갱신',
+      v6FlowPast: '지나온 역',
+      v6FlowNowNode: '진행 중',
+      v6FlowBlocked: '막힘',
+      v6FlowLeft: '남은 역',
+      v6FlowLeftSeg: '남은 구간',
+      v6FlowNowSeg: '진행 중 구간',
+      v6NoNow: '아직 진행 중인 단계가 없어요',
+      v6Tasks: n => '작업 ' + n + '개'
     },
     en: {
       countDone: 'done',
@@ -1564,7 +1890,21 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
       keyTheme: 'Switch light and dark',
       keyMove: 'Next and previous item',
       keyNow: 'Jump to the in-progress item',
-      keyFold: 'Fold and unfold the current item'
+      keyFold: 'Fold and unfold the current item',
+      v6Now: 'Now',
+      v6Selected: 'Selected step · Esc returns to now',
+      v6Parallel: 'Parallel · blocked',
+      v6WorkInfo: 'Work info',
+      v6Identifier: 'Identifiers',
+      v6Updated: 'Last updated',
+      v6FlowPast: 'Passed stop',
+      v6FlowNowNode: 'Now',
+      v6FlowBlocked: 'Blocked',
+      v6FlowLeft: 'Ahead stop',
+      v6FlowLeftSeg: 'Ahead stretch',
+      v6FlowNowSeg: 'Active stretch',
+      v6NoNow: 'No step in progress yet',
+      v6Tasks: n => n + (n === 1 ? ' task' : ' tasks')
     }
   };
 
@@ -1718,6 +2058,8 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   let items = [], renderedAt = null, dataAt = null, viewNow = new Date();
   let RENDER = null, vst = { v: 'full', o: 'auto', chip: 'done' }, vstKey = null;
   let prevStates = null, statusSec = null, boardSec = null;
+  // v6 페이지: 흐름 노드를 누르면 고른 단계를 기억하고, Esc 로 지금 단계로 돌아간다 (W-PAGE-11).
+  let v6Picked = null, V6_REDRAW = null;
   const box = $('compact');
   const built = {};
   const saveView = () => store.set(KEY + ':view', vst);
@@ -2123,6 +2465,11 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
       if (c.body) {
         const p = el('p');
         p.appendChild(linkify(c.body));
+        card.appendChild(p);
+      }
+      if (c.text) {
+        const p = el('p');
+        p.appendChild(linkify(c.text));
         card.appendChild(p);
       }
       if (Array.isArray(c.evidence) && c.evidence.length) card.appendChild(evEl(c.evidence));
@@ -2782,6 +3129,608 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     }
   };
 
+  // ---- v6: 노선도 흐름 중심 큰 판 한 장 (W-PAGE-1~11) ----
+  const V6_WORD = {
+    done: L.tally.done, now: L.tally.now, side: L.tally.side,
+    blocked: L.tally.blocked, left: L.tally.left, waiting: L.tally.left, stall: L.boardStalled
+  };
+  function v6Tone(state) {
+    return 'var(--v6-t-' + (state === 'stall' ? 'now' : (state === 'waiting' ? 'wait' : state))
+      + ', var(--muted))';
+  }
+  function v6Icon(state, size) {
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'v6ic');
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.color = v6Tone(state);
+    const use = document.createElementNS(NS, 'use');
+    use.setAttribute('href', '#st-' + (ST_ICON[state] || 'left'));
+    svg.appendChild(use);
+    return svg;
+  }
+  const v6tm = t => {
+    const d = toDate(t);
+    return (d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  };
+  const v6hm = m => {
+    const n = Math.round(Number(m) || 0);
+    if (n < 60) return L.min(n);
+    const h = Math.floor(n / 60), rest = n % 60;
+    return rest ? L.hourMin(h, rest) : L.hour(h);
+  };
+  function v6Substeps(list) {
+    const ul = el('ul', 'subs');
+    list.forEach(s => {
+      const st = s.state || 'left';
+      const li = el('li', st);
+      li.appendChild(v6Icon(st, 14));
+      const label = s.label == null ? '' : String(s.label);
+      li.appendChild(s.href ? linkEl(s.href, document.createTextNode(label), 'lnk') : linkify(label));
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  function v6DetailCard(it) {
+    const card = el('div', 'card');
+    card.dataset.foldKey = 'v6:' + (it.id || '');
+    card.dataset.state = it.state || '';
+    card.setAttribute('tabindex', '0');
+    const ct = el('h3', 'v6ct');
+    ct.appendChild(el('b', null, it.title || it.label || ''));
+    const em = el('em', null, V6_WORD[it.state] || '');
+    em.style.color = v6Tone(it.state);
+    ct.appendChild(em);
+    let when = '';
+    if (it.state === 'done' && it.doneAt) when = v6tm(it.doneAt);
+    else if (typeof it.estimate === 'number') when = L.remainingTime + fmtDur(it.estimate);
+    if (when) ct.appendChild(el('span', null, when));
+    card.appendChild(ct);
+    if (it.body) {
+      const p = el('p');
+      p.appendChild(linkify(it.body));
+      card.appendChild(p);
+    }
+    if (it.state === 'blocked' && typeof it.ask === 'string' && it.ask) {
+      const p = el('p', 'ask');
+      p.appendChild(el('b', null, L.askLabel));
+      p.appendChild(document.createTextNode(' '));
+      p.appendChild(linkify(it.ask));
+      card.appendChild(p);
+    }
+    if (Array.isArray(it.substeps) && it.substeps.length) card.appendChild(v6Substeps(it.substeps));
+    if ((Array.isArray(it.stats) && it.stats.length) || (Array.isArray(it.compare) && it.compare.length)) {
+      card.appendChild(vizEl(it));
+    }
+    if (Array.isArray(it.evidence) && it.evidence.length) card.appendChild(evEl(it.evidence));
+    return card;
+  }
+  function v6Pc(it) {
+    const pc = el('div', 'v6pc');
+    const top = el('div', 'v6pc-t');
+    top.appendChild(el('b', null, it.title || it.label || ''));
+    const tag = el('span', 'tag', V6_WORD[it.state] || '');
+    tag.style.color = v6Tone(it.state);
+    top.appendChild(tag);
+    pc.appendChild(top);
+    if (it.body) {
+      const p = el('p');
+      p.appendChild(linkify(it.body));
+      pc.appendChild(p);
+    }
+    if (Array.isArray(it.compare)) it.compare.forEach(c => pc.appendChild(compareEl(c)));
+    return pc;
+  }
+  function v6Row(it, state) {
+    const row = el('div', 'v6row');
+    row.appendChild(v6Icon(state, 16));
+    const title = el('span');
+    title.appendChild(linkify(it.title || it.label || ''));
+    row.appendChild(title);
+    const time = state === 'done'
+      ? (it.doneAt ? v6tm(it.doneAt) : '')
+      : (typeof it.estimate === 'number' ? fmtDur(it.estimate) : '');
+    row.appendChild(el('time', null, time));
+    return row;
+  }
+  function v6StatusParts() {
+    const lv = data.live;
+    let word = '', dot = 'done', small = '';
+    if (lv) {
+      const off = lv.status !== 'ended' && !!lv.offAt;
+      const lastToolAt = lv.lastTool && lv.lastTool.at ? toDate(lv.lastTool.at) : null;
+      const stalled = lv.status === 'working' && lastToolAt != null
+        && viewNow.getTime() - lastToolAt.getTime() > 10 * 60000;
+      if (off) { word = L.liveOff(fmtClock(toDate(lv.offAt), viewNow)); dot = 'left'; }
+      else if (lv.status === 'waiting_permission') { word = L.liveWait(L.forDur(relDur(lv.since))); dot = 'wait'; }
+      else if (lv.status === 'idle') { word = L.liveIdle(L.forDur(relDur(lv.since))); dot = 'left'; }
+      else if (stalled) { word = L.liveStall(L.forDur(relDur(lv.lastTool.at))); dot = 'blocked'; }
+      else if (lv.status === 'ended') { word = L.liveEnded(fmtClock(toDate(lv.since), viewNow)); dot = 'left'; }
+      else { word = L.liveWorking; dot = 'now'; }
+      if (lv.lastTool && lv.lastTool.name && lv.lastTool.at) {
+        small = L.liveLastTool(lv.lastTool.name, L.ago(relDur(lv.lastTool.at)));
+      }
+    } else if (nowList[0]) { word = L.liveWorking; dot = 'now'; }
+    else if (blockedList[0]) { word = L.tally.blocked; dot = 'blocked'; }
+    else if (total && doneList.length === total) { word = L.allDone; dot = 'done'; }
+    else { word = L.tally.left; dot = 'left'; }
+    if (!small && data.dataAt) small = L.updated(L.ago(relDur(data.dataAt)));
+    return { word: word, dot: dot, small: small };
+  }
+  function v6BuildHeader() {
+    const hd = $('v6hd');
+    hd.textContent = '';
+    if (data.key) {
+      const key = el('div', 'v6key');
+      key.appendChild(data.keyHref
+        ? linkEl(data.keyHref, document.createTextNode(data.key)) : document.createTextNode(data.key));
+      hd.appendChild(key);
+    }
+    hd.appendChild(el('h1', null, data.title || ''));
+    const st = v6StatusParts();
+    const row = el('div', 'v6state');
+    const live = el('div', 'v6live');
+    live.appendChild(el('i', 'v6live-dot ' + st.dot));
+    live.appendChild(el('b', null, st.word));
+    if (st.small) live.appendChild(el('small', null, st.small));
+    row.appendChild(live);
+    const prog = el('div', 'v6prog');
+    const bar = el('div', 'v6bar');
+    const fill = el('i');
+    fill.style.width = pct.toFixed(2) + '%';
+    bar.appendChild(fill);
+    prog.appendChild(bar);
+    prog.appendChild(el('b', null, doneList.length + '/' + total));
+    prog.appendChild(el('span', 'v6done', L.countDone));
+    const etaAt = data.eta ? toDate(data.etaCalibrated || data.eta) : null;
+    if (etaAt) {
+      const eta = el('span', 'v6eta');
+      eta.appendChild(document.createTextNode(L.eta));
+      eta.appendChild(el('b', null, fmtClock(etaAt, viewNow)
+        + (etaAt.getTime() < viewNow.getTime() ? L.overdue : '')));
+      prog.appendChild(eta);
+    }
+    row.appendChild(prog);
+    hd.appendChild(row);
+  }
+  function v6BuildNeeds() {
+    const wrap = $('v6need');
+    wrap.textContent = '';
+    const needs = [];
+    blockedList.forEach(it => needs.push(['blocked', it.label || it.title || '', it.ask || it.body || it.title || '']));
+    if (data.board && Array.isArray(data.board.lanes)) {
+      data.board.lanes.forEach(lane => {
+        if (!lane || !lane.state) return;
+        const who = [lane.id, lane.label].filter(Boolean).join(' ');
+        if (lane.state === 'blocked') needs.push(['blocked', who, lane.body || '']);
+        else if (lane.state === 'now') {
+          const raw = lane.lastSignal || lane.startedAt;
+          const sig = raw ? toDate(raw) : null;
+          const limit = (typeof lane.stallAfter === 'number' && lane.stallAfter > 0) ? lane.stallAfter : 10;
+          if (sig && (viewNow.getTime() - sig.getTime()) / 60000 > limit) {
+            const mins = Math.round((viewNow.getTime() - sig.getTime()) / 60000);
+            needs.push(['stall', who, (lane.body || '') + ' (' + L.boardTagStall(fmtDur(mins)) + ')']);
+          }
+        }
+      });
+    }
+    needs.forEach(([st, who, text]) => {
+      const card = el('div', 'v6needcard');
+      card.appendChild(v6Icon(st, 20));
+      const label = el('div', 'lb', (st === 'stall' ? L.boardStalled : L.tally.blocked) + ' · ' + who);
+      label.style.color = v6Tone(st === 'stall' ? 'now' : 'blocked');
+      card.appendChild(label);
+      const tx = el('div', 'tx');
+      tx.appendChild(linkify(text));
+      card.appendChild(tx);
+      wrap.appendChild(card);
+    });
+  }
+  function v6BuildBoard() {
+    const wrap = $('v6board');
+    wrap.textContent = '';
+    const B = data.board;
+    if (!B || !Array.isArray(B.lanes) || !B.lanes.length) return;
+    const stages = Array.isArray(B.stages) ? B.stages : [];
+    const n = stages.length;
+    const nowMs = B._now ? toDate(B._now).getTime() : viewNow.getTime();
+    const lanes = B.lanes.map(lane => {
+      let st = lane.state;
+      if (st === 'now') {
+        const raw = lane.lastSignal || lane.startedAt;
+        const sig = raw ? toDate(raw) : null;
+        const limit = (typeof lane.stallAfter === 'number' && lane.stallAfter > 0) ? lane.stallAfter : 10;
+        if (sig && (nowMs - sig.getTime()) / 60000 > limit) st = 'stall';
+      }
+      return Object.assign({}, lane, { st: st });
+    });
+    const groups = [
+      [L.boardGroupAttention, l => l.st === 'blocked' || l.st === 'stall'],
+      [L.boardGroupActive, l => l.st === 'now'],
+      [L.boardGroupWaiting, l => l.st === 'waiting' || l.st === 'left'],
+      [L.boardGroupFinished, l => l.st === 'done'],
+    ];
+    const sym = st => '#st-' + (st === 'stall' ? 'stall' : (ST_ICON[st] || 'left'));
+    const tone = st => 'var(--v6-t-' + (st === 'stall' ? 'now' : (st === 'waiting' ? 'left' : st)) + ', var(--muted))';
+    let h = '<h2>' + esc(L.v6Tasks(B.lanes.length)) + '</h2>';
+    h += '<div class="bgrid" style="--n:' + Math.max(1, n) + '"><div class="bhead">' + esc(L.boardTask) + '</div>'
+      + stages.map(s => '<div class="bhead">' + esc(s) + '</div>').join('');
+    const pct = k => (k + 0.5) / Math.max(1, n) * 100;
+    groups.forEach(([label, pick]) => {
+      const list = lanes.filter(pick);
+      if (!list.length) return;
+      h += '<div class="bgroup">' + esc(label) + '<span>' + list.length + '</span></div>';
+      if (!n) {
+        h += '<div class="bname" style="grid-column:1/-1">'
+          + list.map(l => esc(l.id)).join(' · ') + '</div>';
+        return;
+      }
+      if (label === L.boardGroupFinished) {
+        h += '<div class="bname" style="grid-column:1/-1;min-height:0;font-size:13px;color:var(--muted)">'
+          + list.map(l => esc(l.id)).join(' · ') + '</div>';
+        return;
+      }
+      list.forEach(l => {
+        const si = l.stage ? stages.indexOf(l.stage) : -1;
+        h += '<div class="bname"><u>' + esc(l.id) + '</u><b>' + esc(l.label || '') + '</b><small>'
+          + esc(l.worker || L.boardUnassigned)
+          + (Array.isArray(l.dependsOn) && l.dependsOn.length
+            ? ' · ' + esc(L.boardDepends(l.dependsOn.join(' · '))) : '')
+          + '</small></div>';
+        let s = '';
+        if (si > 0) s += '<i class="bl done" style="left:' + pct(0) + '%;width:'
+          + (pct(si) - pct(0)) + '%"></i>';
+        const from = Math.max(si, 0);
+        s += '<i class="bl left" style="left:' + pct(from) + '%;width:'
+          + Math.max(0, pct(n - 1) - pct(from)) + '%"></i>';
+        stages.forEach((_, k) => {
+          let st = k < si ? 'done' : k === si ? l.st : 'left';
+          if (st === 'waiting') st = 'left';
+          const r = k === si ? 14 : 9;
+          s += '<span class="bdot" style="left:' + pct(k) + '%;width:' + (2 * r) + 'px;height:'
+            + (2 * r) + 'px;color:' + tone(st) + '"><svg viewBox="0 0 24 24" aria-hidden="true">'
+            + '<use href="' + sym(st) + '"/></svg></span>';
+          if (k === si && l.note) {
+            s += '<span class="bnote" style="left:' + pct(k) + '%;color:' + tone(l.st) + '">'
+              + esc(l.note) + '</span>';
+          }
+        });
+        h += '<div class="btrack">' + s + '</div>';
+      });
+    });
+    h += '</div>';
+    wrap.innerHTML = h;
+  }
+  function v6FlowSVG(mobile, width) {
+    const LC = ['#2EC5FF', '#E25CFF', '#9D7BFF', '#F5F7FA'];
+    const OR = '#FF9F1C', RED = '#FF4D5E', SUB = '#9AA3B2', HOLE = '#1C1F26';
+    const breathe = !(data.live && data.live.status === 'idle');
+    const STN = '#FFFFFF', STNE = '#0E1016';
+    const names = (Array.isArray(data.lanes) && data.lanes.length ? data.lanes : ['본선'])
+      .map(l => typeof l === 'string' ? l : (l && l.label) || '');
+    let nl = Math.max(names.length, items.reduce((m, i) => Math.max(m, i.lane + 1), 1));
+    while (names.length < nl) names.push('');
+    const ncol = Math.max(1, items.reduce((m, i) => Math.max(m, i.col), 0) + 1);
+    const byId = {};
+    items.forEach(it => { byId[it.id] = it; });
+    const es = [];
+    (Array.isArray(edges) ? edges : []).forEach(pair => {
+      const a = byId[pair[0]], b = byId[pair[1]];
+      if (a && b) es.push([a, b]);
+    });
+    const lineLane = e => e[0].lane === e[1].lane ? e[0].lane : (e[0].lane === 0 ? e[1].lane : e[0].lane);
+    const touch = {};
+    items.forEach(it => { touch[it.id] = {}; touch[it.id][it.lane] = true; });
+    es.forEach(e => {
+      const lid = lineLane(e);
+      touch[e[0].id][lid] = true;
+      touch[e[1].id][lid] = true;
+    });
+    const off = (it, lane) => {
+      const ls = Object.keys(touch[it.id]).map(Number).sort((a, b) => a - b);
+      return (ls.indexOf(lane) - (ls.length - 1) / 2) * 8;
+    };
+    const segKind = e => {
+      const a = e[0], b = e[1];
+      if (a.state === 'done' && b.state === 'done') return 'done';
+      if (a.state === 'done' && (b.state === 'now' || b.state === 'side')) return 'now';
+      return 'left';
+    };
+    const glow = (d, c) => `<path d="${d}" stroke="${c}" class="v6mgl"/>`;
+    const line = (d, c, kind) => kind === 'left'
+      ? `<path d="${d}" stroke="${c}" class="v6mln v6mplan"/>`
+      : glow(d, c) + `<path d="${d}" stroke="${c}" class="v6mln"/>`
+        + (kind === 'now' ? `<path d="${d}" class="v6mants"/>` : '');
+    function station(it, x, y, n, c, m) {
+      const r = m ? 7 : 8;
+      if (it.state === 'now' || it.state === 'side') {
+        return (breathe ? `<circle cx="${x}" cy="${y}" r="${m ? 15 : 17}" fill="${OR}" class="v6mpulse"/>` : '')
+          + `<circle cx="${x}" cy="${y}" r="${r + 2}" fill="${OR}" stroke="#fff" stroke-width="3" class="v6mng"/>`;
+      }
+      if (it.state === 'blocked') {
+        return `<circle cx="${x}" cy="${y}" r="${r + 2}" fill="${RED}" stroke="#fff" stroke-width="3" style="filter:drop-shadow(0 0 8px ${RED})"/>`;
+      }
+      if (n > 1) {
+        let rx, ry, rw, rh;
+        if (m) { rw = (n - 1) * 8 + 2 * r + 4; rh = 2 * r + 4; rx = x - rw / 2; ry = y - rh / 2; }
+        else { rw = 2 * r + 4; rh = (n - 1) * 8 + 2 * r + 4; rx = x - rw / 2; ry = y - rh / 2; }
+        return it.state === 'done'
+          ? `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="${r + 2}" fill="${STN}" stroke="${STNE}" stroke-width="2"/>`
+          : `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="${r + 2}" fill="${HOLE}" stroke="${SUB}" stroke-width="2.5"/>`;
+      }
+      return it.state === 'done'
+        ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${STN}" stroke="${STNE}" stroke-width="2"/>`
+        : `<circle cx="${x}" cy="${y}" r="${r}" fill="${HOLE}" stroke="${c}" stroke-opacity=".8" stroke-width="2.5"/>`;
+    }
+    let W, H, g = '';
+    const escA = s => String(s == null ? '' : s).replace(/[&<>"]/g,
+      c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    if (!mobile) {
+      W = Math.max(640, Math.round(width || 1120));
+      const x0 = W < 900 ? 96 : 150, x1 = W - (W < 900 ? 36 : 70);
+      const rowH = 122, top = 64;
+      H = top + (nl - 1) * rowH + 92;
+      const X = c => ncol === 1 ? x0 : x0 + c * (x1 - x0) / (ncol - 1);
+      const Y = l => top + l * rowH;
+      const P = (it, lid) => [X(it.col), Y(it.lane) + off(it, lid)];
+      es.forEach(e => {
+        const a = e[0], b = e[1], lid = lineLane(e), c = LC[lid % 4];
+        const p = P(a, lid), q = P(b, lid);
+        const xa = p[0], ya = p[1], xb = q[0], yb = q[1];
+        let d;
+        if (Math.abs(ya - yb) < 1) d = `M${xa} ${ya}H${xb}`;
+        else {
+          const dy = yb - ya, s = Math.sign(dy);
+          const room = xb - xa - 40;
+          const run = Math.max(10, Math.min(Math.abs(dy) - 14, Math.max(room - 20, 20)));
+          const branch = (b.lane !== 0 && a.lane !== b.lane && a.lane === 0) || a.lane < b.lane;
+          const sx = branch ? xa + 18 : Math.max(xa + 4, xb - 18 - run - 20);
+          d = `M${xa} ${ya}H${sx}Q${sx + 10} ${ya} ${sx + 14} ${ya + 7 * s}`
+            + `L${sx + run + 6} ${yb - 7 * s}Q${sx + run + 10} ${yb} ${sx + run + 20} ${yb}H${xb}`;
+        }
+        g = line(d, c, segKind(e)) + g;
+      });
+      g = `<rect width="${W}" height="${H}" rx="16" fill="${HOLE}"/>` + g;
+      names.forEach((name, li) => {
+        const list = items.filter(it => it.lane === li).sort((a, b) => a.col - b.col);
+        if (!list.length) return;
+        const first = list[0];
+        const xs = X(first.col) - 22, y = Y(li) + off(first, li), c = LC[li % 4];
+        const anchor = Math.min(xs, 96);
+        const pw = Math.max(56, Math.min(132, name.length * 13 + 16));
+        const px = Math.max(4, anchor - pw);
+        g += `<path d="M${px + pw} ${y}H${xs}" stroke="${c}" stroke-width="1.5" stroke-opacity=".6"/>`
+          + `<rect x="${px}" y="${y - 12}" width="${pw}" height="24" rx="12" fill="${c}"/>`
+          + `<text x="${px + pw / 2}" y="${y + 4.5}" text-anchor="middle" class="v6pill">${escA(name)}</text>`;
+      });
+      items.forEach(it => {
+        const lids = Object.keys(touch[it.id]).map(Number).sort((a, b) => a - b);
+        const cap = lids.length > 1;
+        const x = X(it.col), y = Y(it.lane);
+        const ly = y + (cap ? lids.length * 4 + 28 : 32);
+        const anc = it.col === ncol - 1 && ncol > 1 ? 'end' : 'middle';
+        const tx = anc === 'end' ? x + 14 : x;
+        const sub = it.state === 'done'
+          ? (it.doneAt ? v6tm(it.doneAt) : (it.sub || ''))
+          : (it.sub || '') + (typeof it.estimate === 'number' ? ' · ' + v6hm(it.estimate) : '');
+        g += `<g class="v6node" data-id="${escA(it.id)}" tabindex="0" role="button" aria-label="${escA(it.label)}">`
+          + `<circle class="v6ring" cx="${x}" cy="${y}" r="22"/>`
+          + station(it, x, y, cap ? lids.length : 1, LC[it.lane % 4], false)
+          + `<text x="${tx}" y="${ly}" text-anchor="${anc}" class="v6name ${it.state}">${escA(it.label)}</text>`
+          + `<text x="${tx}" y="${ly + 17}" text-anchor="${anc}" class="v6sub ${it.state}">${escA(sub)}</text></g>`;
+      });
+    } else {
+      W = Math.max(300, Math.round(width || 343));
+      const top = 48, rowH = 96, colW = (W - 16) / Math.max(1, nl);
+      H = top + (ncol - 1) * rowH + 64;
+      const X = l => nl > 2 ? 8 + l * colW + colW / 2 : 16 + l * colW + 14;
+      const Y = c => top + c * rowH;
+      const P = (it, lid) => [X(it.lane) + off(it, lid), Y(it.col)];
+      es.forEach(e => {
+        const a = e[0], b = e[1], lid = lineLane(e), c = LC[lid % 4];
+        const p = P(a, lid), q = P(b, lid);
+        const xa = p[0], ya = p[1], xb = q[0], yb = q[1];
+        let d;
+        if (Math.abs(xa - xb) < 1) d = `M${xa} ${ya}V${yb}`;
+        else {
+          const dx = xb - xa, s = Math.sign(dx);
+          const run = Math.max(8, Math.min(Math.abs(dx) - 14, yb - ya - 50));
+          const sy = ya + 22;
+          d = `M${xa} ${ya}V${sy}Q${xa} ${sy + 10} ${xa + 7 * s} ${sy + 14}`
+            + `L${xb - 7 * s} ${sy + run + 6}Q${xb} ${sy + run + 10} ${xb} ${sy + run + 20}V${yb}`;
+        }
+        g = line(d, c, segKind(e)) + g;
+      });
+      g = `<rect width="${W}" height="${H}" rx="14" fill="${HOLE}"/>` + g;
+      names.forEach((name, li) => {
+        if (!name) return;
+        const w = Math.min(colW - 8, Math.max(44, name.length * 11 + 12));
+        const x = nl > 2 ? X(li) - w / 2 : X(li) - 14;
+        g += `<rect x="${x}" y="10" width="${w}" height="22" rx="11" fill="${LC[li % 4]}"/>`
+          + `<text x="${x + w / 2}" y="25" text-anchor="middle" class="v6pill" style="font-size:11.5px">${escA(name)}</text>`;
+      });
+      items.forEach(it => {
+        const lids = Object.keys(touch[it.id]).map(Number).sort((a, b) => a - b);
+        const cap = lids.length > 1;
+        const x = X(it.lane), y = Y(it.col);
+        const many = nl > 2;
+        const gap = cap ? lids.length * 4 + 14 : 14;
+        const tx = many ? x : x + gap;
+        const an = many ? 'middle' : 'start';
+        const ty = many ? y + (cap ? lids.length * 4 + 24 : 24) : y + 4;
+        const halo = 'paint-order:stroke;stroke:#1C1F26;stroke-width:5px;stroke-linejoin:round';
+        const sub = it.state === 'done'
+          ? (it.doneAt ? v6tm(it.doneAt) : (it.sub || ''))
+          : (it.sub || '') + (typeof it.estimate === 'number' ? ' · ' + v6hm(it.estimate) : '');
+        g += `<g class="v6node" data-id="${escA(it.id)}" tabindex="0" role="button" aria-label="${escA(it.label)}">`
+          + `<circle class="v6ring" cx="${x}" cy="${y}" r="19"/>`
+          + station(it, x, y, cap ? lids.length : 1, LC[it.lane % 4], true)
+          + `<text x="${tx}" y="${ty}" text-anchor="${an}" class="v6name ${it.state}" style="font-size:${many ? 11.5 : 12}px;${halo}">${escA(it.label)}</text>`;
+        if (it.state === 'now' || it.state === 'side' || it.state === 'blocked') {
+          g += `<text x="${tx}" y="${ty + 15}" text-anchor="${an}" class="v6sub ${it.state}" style="font-size:11px;${halo}">${escA(it.sub || '')}</text>`;
+        }
+        g += '</g>';
+      });
+    }
+    let legend = '<div class="v6legend">';
+    names.forEach((name, li) => {
+      if (!name) return;
+      legend += `<span><i class="v6lg-line" style="background:${LC[li % 4]}"></i>${escA(name)}</span>`;
+    });
+    legend += `<span><i class="v6lg-dot done"></i>${escA(L.v6FlowPast)}</span>`
+      + `<span><i class="v6lg-dot now"></i>${escA(L.v6FlowNowNode)}</span>`
+      + `<span><i class="v6lg-dot blocked"></i>${escA(L.v6FlowBlocked)}</span>`
+      + `<span><i class="v6lg-dot left"></i>${escA(L.v6FlowLeft)}</span>`
+      + `<span><i class="v6lg-seg"></i>${escA(L.v6FlowLeftSeg)}</span>`
+      + `<span><i class="v6lg-seg now"></i>${escA(L.v6FlowNowSeg)}</span></div>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escA(L.stepFlow)}">${g}</svg>` + legend;
+  }
+  function v6BuildFlow() {
+    const chart = $('v6chart');
+    if (!chart) return;
+    const flowEl = $('v6flow');
+    const width = chart.clientWidth || (flowEl && flowEl.clientWidth ? flowEl.clientWidth - 32 : 0);
+    const mobile = typeof innerWidth === 'number' ? innerWidth <= 600 : false;
+    chart.innerHTML = v6FlowSVG(mobile, width);
+    const nodes = chart.querySelectorAll ? chart.querySelectorAll('.v6node') : [];
+    Array.prototype.forEach.call(nodes, n => {
+      const id = n.getAttribute('data-id');
+      if (v6Picked && id === v6Picked) n.classList.add('sel');
+      n.addEventListener('click', () => v6Pick(id));
+      n.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+        e.preventDefault();
+        v6Pick(id);
+      });
+    });
+  }
+  function v6Pick(id) {
+    v6Picked = (id && nowList[0] && id === nowList[0].id) ? null : id;
+    if (V6_REDRAW) V6_REDRAW();
+  }
+  function v6BuildMain() {
+    const main = $('v6main');
+    main.textContent = '';
+    const picked = v6Picked ? items.find(it => it.id === v6Picked) : null;
+    const shown = picked || nowList[0] || null;
+    main.appendChild(el('h2', null, picked ? L.v6Selected : L.v6Now));
+    if (shown) main.appendChild(v6DetailCard(shown));
+    else main.appendChild(el('p', 'v6empty', L.v6NoNow));
+    const par = sideList.concat(blockedList);
+    if (par.length) {
+      main.appendChild(el('h2', null, L.v6Parallel));
+      const grid = el('div', 'v6par');
+      par.forEach(it => grid.appendChild(v6Pc(it)));
+      main.appendChild(grid);
+    }
+    if (doneList.length) {
+      main.appendChild(el('h2', null, L.tally.done + ' ' + doneList.length));
+      const box = el('div');
+      doneList.slice().reverse().forEach(it => box.appendChild(v6Row(it, 'done')));
+      main.appendChild(box);
+    }
+    if (leftList.length) {
+      main.appendChild(el('h2', null, L.tally.left + ' ' + leftList.length));
+      const box = el('div');
+      leftList.forEach(it => box.appendChild(v6Row(it, 'left')));
+      main.appendChild(box);
+    }
+  }
+  function v6BuildRail() {
+    const rail = $('v6rail');
+    rail.textContent = '';
+    rail.appendChild(el('h2', null, L.v6WorkInfo));
+    const dl = el('dl', 'v6dl');
+    const addField = (label, fill) => {
+      const box = el('div');
+      box.appendChild(el('dt', null, label));
+      const dd = el('dd');
+      fill(dd);
+      box.appendChild(dd);
+      dl.appendChild(box);
+    };
+    if (data.goal) addField(L.goal, dd => dd.appendChild(linkify(data.goal)));
+    if (data.doneWhen) addField(L.doneWhen, dd => dd.appendChild(linkify(data.doneWhen)));
+    const metas = Array.isArray(data.meta) ? data.meta : [];
+    if (metas.length) {
+      const box = el('div');
+      box.appendChild(el('dt', null, L.v6Identifier));
+      metas.forEach(m => {
+        const dd = el('dd');
+        const obj = (m && typeof m === 'object' && !Array.isArray(m)) ? m : null;
+        const text = obj ? (obj.text == null ? '' : String(obj.text)) : String(m);
+        if (obj && typeof obj.href === 'string' && /^https?:\/\//i.test(obj.href)) {
+          dd.appendChild(linkEl(obj.href, document.createTextNode(text), 'lnk'));
+        } else {
+          dd.appendChild(linkify(text));
+        }
+        box.appendChild(dd);
+      });
+      dl.appendChild(box);
+    }
+    if (data.dataAt) {
+      addField(L.v6Updated, dd => dd.appendChild(document.createTextNode(
+        fmtClock(toDate(data.dataAt), viewNow) + ' · ' + L.ago(relDur(data.dataAt)))));
+    }
+    rail.appendChild(dl);
+    const changes = Array.isArray(data.changes) ? data.changes : [];
+    if (changes.length) {
+      const log = el('div', 'v6log');
+      log.appendChild(el('h2', null, L.secChanges));
+      changes.forEach(c => {
+        if (c.title) {
+          const p = el('p');
+          const b = el('b');
+          b.appendChild(linkify(c.title));
+          p.appendChild(b);
+          log.appendChild(p);
+        }
+        const body = c.body || c.text;
+        if (body) {
+          const p = el('p');
+          p.appendChild(linkify(body));
+          log.appendChild(p);
+        }
+        if (Array.isArray(c.evidence) && c.evidence.length) log.appendChild(evEl(c.evidence));
+      });
+      rail.appendChild(log);
+    }
+  }
+  function buildV6() {
+    if (neatTheme()) {
+      body.classList.remove('v6');
+      if ($('v6')) $('v6').hidden = true;
+      return;
+    }
+    // 테스트 하네스의 가짜 DOM 에는 documentElement 가 없다. 실제 브라우저에서만 v6 를 세운다.
+    if (typeof document === 'undefined' || !document.body || !document.documentElement
+        || typeof document.createElement !== 'function') return;
+    const root = $('v6');
+    if (!root) return;
+    if (v6Picked && !items.some(it => it.id === v6Picked)) v6Picked = null;
+    body.classList.add('v6');
+    root.hidden = false;
+    const top = $('v6top');
+    if (top && $('viewbar')) {
+      if (vst.v === 'full') {
+        if ($('viewbar').parentNode !== top) top.appendChild($('viewbar'));
+      } else if ($('viewbar').parentNode === top && $('compact') && $('compact').parentNode) {
+        $('compact').parentNode.insertBefore($('viewbar'), $('compact'));
+      }
+    }
+    if ($('theme') && $('viewbar') && $('theme').parentNode !== $('viewbar')) $('viewbar').appendChild($('theme'));
+    v6BuildHeader();
+    v6BuildNeeds();
+    v6BuildFlow();
+    v6BuildBoard();
+    v6BuildMain();
+    v6BuildRail();
+    if ($('footer') && !$('footer').hidden) $('v6footer').appendChild($('footer'));
+    V6_REDRAW = () => { v6BuildFlow(); v6BuildMain(); };
+  }
+  buildV6();
+
   apply();
 
   // 다시 그리면서 포커스가 있던 요소가 사라졌으면 같은 키의 새 요소로 되돌린다.
@@ -2795,6 +3744,16 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   const landMq = matchMedia('(min-aspect-ratio: 5/4) and (min-width: 760px)');
   function apply() {
     document.body.dataset.view = vst.v;
+    // 컴팩트 보기에서는 #v6 를 숨기므로, 판 안에 있던 보기 버튼 줄을 밖으로 꺼내 계속 쓸 수 있게 한다.
+    const v6On = document.body && document.body.classList && document.body.classList.contains('v6');
+    const vb = $('viewbar'), v6El = $('v6'), v6Top = $('v6top');
+    if (v6On && vb && v6El && v6Top) {
+      if (vst.v === 'full') {
+        if (vb.parentNode !== v6Top) v6Top.appendChild(vb);
+      } else if (vb.parentNode === v6Top && $('compact') && $('compact').parentNode) {
+        $('compact').parentNode.insertBefore(vb, $('compact'));
+      }
+    }
     ['full', 'a', 'b', 'c'].forEach(v => { const b = $('v-' + v); if (b) b.setAttribute('aria-pressed', String(v === vst.v)); });
     ['auto', 'land', 'port'].forEach(o => { const b = $('o-' + o); if (b) b.setAttribute('aria-pressed', String(o === vst.o)); });
     if (vst.v === 'full' || !RENDER) { box.hidden = true; delete $('viewbar').dataset.o; return; }
@@ -2826,13 +3785,21 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     scrollTimer = setTimeout(() => store.set(KEY + ':scroll', flow.scrollLeft), 200);
   });
   let nflowFrame = 0;
+  let v6ResizeTimer = null;
   if (typeof window !== 'undefined') window.addEventListener('resize', () => {
-    if (!neatTheme() || nflowFrame) return;
-    nflowFrame = requestAnimationFrame(() => {
-      nflowFrame = 0;
-      const canvas = $('canvas');
-      if (canvas && canvas.querySelectorAll) markNflowRows(canvas.querySelectorAll('.nflow-grid'));
-    });
+    if (neatTheme()) {
+      if (nflowFrame) return;
+      nflowFrame = requestAnimationFrame(() => {
+        nflowFrame = 0;
+        const canvas = $('canvas');
+        if (canvas && canvas.querySelectorAll) markNflowRows(canvas.querySelectorAll('.nflow-grid'));
+      });
+      return;
+    }
+    // 흐름 SVG 의 viewBox 폭은 판 안쪽 폭이라 창 폭이 바뀌면 다시 그린다 (W-PAGE-6).
+    if (!V6_REDRAW) return;
+    clearTimeout(v6ResizeTimer);
+    v6ResizeTimer = setTimeout(() => { if (V6_REDRAW) V6_REDRAW(); }, 150);
   });
 
   // ---- 테마와 키 ----
@@ -2894,7 +3861,9 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   const folded = new Set();
   function cardsNow() {
     if (typeof document.querySelectorAll !== 'function') return [];
-    return Array.prototype.slice.call(document.querySelectorAll('#blocked .card, #cards .card'));
+    const v6 = document.body && document.body.classList && document.body.classList.contains('v6');
+    return Array.prototype.slice.call(document.querySelectorAll(
+      v6 ? '#v6main .card' : '#blocked .card, #cards .card'));
   }
   function syncCards(scroll) {
     const list = cardsNow();
@@ -2916,7 +3885,8 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   }
   function jumpNow() {
     const list = cardsNow();
-    const i = list.findIndex(card => card.classList.contains('now'));
+    const i = list.findIndex(card => card.classList.contains('now')
+      || (card.dataset && card.dataset.state === 'now'));
     if (i >= 0) { cardCur = i; syncCards(true); }
   }
   function toggleFold() {
@@ -2933,6 +3903,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     if (e.code === 'Escape') {
       if (scrimEl && scrimEl.classList.contains('open')) keysOpen(false);
       else if (inField && target.blur) target.blur();
+      else if (v6Picked) { v6Picked = null; if (V6_REDRAW) V6_REDRAW(); }
       return;
     }
     if (inField || e.metaKey || e.ctrlKey || e.altKey) return;

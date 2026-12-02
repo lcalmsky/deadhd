@@ -99,6 +99,8 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
   --tint:rgba(255,255,255,0);--bar-tint:rgba(255,255,255,.35);--blur:22px;
   --card:rgba(255,255,255,.62);--card-line:rgba(255,255,255,.8);
   --track:rgba(25,31,40,.08);--scroll:rgba(25,31,40,.22);--scroll-hover:rgba(25,31,40,.38);
+  --v6-top:#4F82E8;--v6-mid:#7FA6EE;--v6-bottom:#B7CDF4;
+  --v6-t-done:#047857;--v6-t-now:#B45309;--v6-t-side:#6D28D9;--v6-t-blocked:#C81E1E;--v6-t-wait:#A63F00;
   --font-body:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
   --font-mono:ui-monospace,"SF Mono",Menlo,monospace;
   color-scheme:light;
@@ -127,6 +129,8 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
   --tint:rgba(255,255,255,0);--bar-tint:rgba(255,255,255,.35);--blur:22px;
   --card:rgba(255,255,255,.62);--card-line:rgba(255,255,255,.8);
   --track:rgba(25,31,40,.08);--scroll:rgba(25,31,40,.22);--scroll-hover:rgba(25,31,40,.38);
+  --v6-top:#4F82E8;--v6-mid:#7FA6EE;--v6-bottom:#B7CDF4;
+  --v6-t-done:#047857;--v6-t-now:#B45309;--v6-t-side:#6D28D9;--v6-t-blocked:#C81E1E;--v6-t-wait:#A63F00;
   --font-body:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
   --font-mono:ui-monospace,"SF Mono",Menlo,monospace;
   color-scheme:light;
@@ -156,6 +160,8 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
     --track:rgba(255,255,255,.07);--scroll:rgba(255,255,255,.16);--scroll-hover:rgba(255,255,255,.3);
     color-scheme:dark;
     --done:#34D399;--done-2:#6EE7B7;--done-deep:#10B981;--now:#FBBF24;--now-2:#FDE68A;--now-deep:#F59E0B;--side:#A78BFA;--side-hi:#C4B5FD;--blocked:#F87171;--blocked-2:#FCA5A5;--blocked-deep:#EF4444;--left:#4B5068;--tip:#A7F3D0;--count-end:#A7F3D0;
+    --v6-top:#1D56C4;--v6-mid:#0F2A5E;--v6-bottom:#0A0D14;
+    --v6-t-done:#34D399;--v6-t-now:#FBBF24;--v6-t-side:#A78BFA;--v6-t-blocked:#F87171;--v6-t-wait:#FFBB2F;
   }
 }
 :root[data-theme="neon"],
@@ -187,6 +193,8 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
   --track:rgba(255,255,255,.07);--scroll:rgba(255,255,255,.16);--scroll-hover:rgba(255,255,255,.3);
   color-scheme:dark;
   --done:#34D399;--done-2:#6EE7B7;--done-deep:#10B981;--now:#FBBF24;--now-2:#FDE68A;--now-deep:#F59E0B;--side:#A78BFA;--side-hi:#C4B5FD;--blocked:#F87171;--blocked-2:#FCA5A5;--blocked-deep:#EF4444;--left:#4B5068;--tip:#A7F3D0;--count-end:#A7F3D0;
+  --v6-top:#1D56C4;--v6-mid:#0F2A5E;--v6-bottom:#0A0D14;
+  --v6-t-done:#34D399;--v6-t-now:#FBBF24;--v6-t-side:#A78BFA;--v6-t-blocked:#F87171;--v6-t-wait:#FFBB2F;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -210,30 +218,37 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
 :root[data-theme="neon"] {
   --bg:#07000F;
   --glow-1:#0E7C9A;--glow-2:#3A0F5E;--glow-3:#8A1F7A;--glow-a:#0E7C9A;--glow-b:#3A0F5E;--glow-c:#8A1F7A;
+  --v6-top:var(--glow-1);--v6-mid:var(--glow-1);--v6-bottom:var(--bg);
 }
 :root[data-theme="synthwave"] {
   --bg:#1A0B2E;
   --glow-1:#7A2E8E;--glow-2:#2A1250;--glow-3:#C2185B;--glow-a:#7A2E8E;--glow-b:#2A1250;--glow-c:#C2185B;
+  --v6-top:var(--glow-1);--v6-mid:var(--glow-1);--v6-bottom:var(--bg);
 }
 :root[data-theme="matrix"] {
   --bg:#000000;
   --glow-1:#0F6B2E;--glow-2:#052A12;--glow-3:#1E8F3E;--glow-a:#0F6B2E;--glow-b:#052A12;--glow-c:#1E8F3E;
+  --v6-top:var(--glow-1);--v6-mid:var(--glow-1);--v6-bottom:var(--bg);
 }
 :root[data-theme="nord"] {
   --bg:#242933;
   --glow-1:#4C6A88;--glow-2:#2E3440;--glow-3:#5E81AC;--glow-a:#4C6A88;--glow-b:#2E3440;--glow-c:#5E81AC;
+  --v6-top:var(--glow-1);--v6-mid:var(--glow-1);--v6-bottom:var(--bg);
 }
 :root[data-theme="ink"] {
   --bg:#000000;
   --glow-1:#2A2D33;--glow-2:#15171B;--glow-3:#3A3E46;--glow-a:#2A2D33;--glow-b:#15171B;--glow-c:#3A3E46;
+  --v6-top:var(--glow-1);--v6-mid:var(--glow-1);--v6-bottom:var(--bg);
 }
 :root[data-theme="paper"] {
   --bg:#FBF6EA;
   --glow-1:#E8C98F;--glow-2:#F3E3C0;--glow-3:#D9A95B;--glow-a:#E8C98F;--glow-b:#F3E3C0;--glow-c:#D9A95B;
+  --v6-top:var(--glow-1);--v6-mid:var(--glow-1);--v6-bottom:var(--bg);
 }
 :root[data-theme="sakura"] {
   --bg:#FFF5F8;
   --glow-1:#F7A8C4;--glow-2:#FFD6E4;--glow-3:#E64980;--glow-a:#F7A8C4;--glow-b:#FFD6E4;--glow-c:#E64980;
+  --v6-top:var(--glow-1);--v6-mid:var(--glow-1);--v6-bottom:var(--bg);
 }
 /* 사내 UI UX 가이드 판. 밝은 판 하나뿐이라 시스템이 어두운 모드여도 이 값을 그대로 쓴다.
    빛 번짐이 없으므로 glow 는 투명이고, 그라데이션용 *-2·*-deep 은 같은 단색이다. */
