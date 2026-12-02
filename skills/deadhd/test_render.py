@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """render.py 의 렌더 결과와 입력 검증을 확인한다."""
 import base64
+import functools
 import hashlib
+import http.server
 import json
 import os
 import pathlib
@@ -13,6 +15,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
@@ -7269,6 +7272,21 @@ V6_DEMOS = ('example', 'cas1820', 'parallel', 'lanes-blocked', 'rolling')
 V6_DEMO_FILES = {'example': os.path.join(HERE, 'example.json')}
 CHECKER = os.path.expanduser('~/.agent-lanes/html-check/mobile-check.cjs')
 V6_GLYPHS = ('✓', '▶', '◐', '○', '⚠', 'Δ')
+DATA_BLOCK_RE = re.compile(
+    r'<script id="progress-data" type="application/json">([\s\S]*?)</script>')
+
+
+class _QuietStaticHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def start_static_server(directory):
+    """127.0.0.1 의 임시 서버로 디렉터리를 제공한다. 자동 갱신(fetch) 경로를 태우기 위해서다."""
+    handler = functools.partial(_QuietStaticHandler, directory=directory)
+    httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
 
 
 @unittest.skipUnless(os.path.exists(CHROME), 'Chrome 이 없어 v6 배치 검사를 건너뛴다')
@@ -7290,6 +7308,11 @@ class V6PageTest(unittest.TestCase):
                                env_extra={'DEADHD_STATE_DIR': cls.state, 'DEADHD_NOW': FIXED_NOW})
                 assert r.returncode == 0, r.stderr
                 cls.pages[(name, theme)] = out
+        cls.neat_page = os.path.join(cls.tmp, 'example-neat.html')
+        r = run_render(V6_DEMO_FILES['example'], cls.neat_page, theme='neat',
+                       session='v6-example-neat',
+                       env_extra={'DEADHD_STATE_DIR': cls.state, 'DEADHD_NOW': FIXED_NOW})
+        assert r.returncode == 0, r.stderr
         cls.hub = os.path.join(cls.tmp, 'hub.html')
         cls._write_hub_state()
         r = run_hub(cls.state, cls.hub, theme='light',
@@ -7341,6 +7364,14 @@ class V6PageTest(unittest.TestCase):
     def load(self, name, theme='light', width=1440):
         self.cdp.viewport(width)
         self.cdp.goto(pathlib.Path(self.pages[(name, theme)]).as_uri())
+
+    def load_fresh(self, path, width=1440):
+        """앞선 시험이 남긴 보기 상태를 지우고 연다. 보기 버튼이 늘어난 상태로 재면 줄 수가 달라진다."""
+        uri = pathlib.Path(path).as_uri()
+        self.cdp.viewport(width)
+        self.cdp.goto(uri)
+        self.cdp.evaluate('sessionStorage.clear()')
+        self.cdp.goto(uri)
 
     def test_flow_svg_fits_inside_the_panel(self):
         for name in V6_DEMOS:
@@ -7480,6 +7511,118 @@ class V6PageTest(unittest.TestCase):
                                    text=True, timeout=240)
                 self.assertEqual(r.returncode, 0,
                                  '%s 모바일 검사 실패\n%s\n%s' % (label, r.stdout, r.stderr))
+
+    def no_scrollbar(self):
+        """데스크톱 헤드리스 Chrome 은 375px 창에 15px 세로 스크롤바를 그려 내용 폭을 줄인다.
+        실제 휴대폰의 덧그림 스크롤바처럼 375px 를 그대로 쓰도록 스크롤바를 잠시 숨긴다."""
+        self.cdp.call('Emulation.setScrollbarsHidden', {'hidden': True})
+        self.addCleanup(self.cdp.call, 'Emulation.setScrollbarsHidden', {'hidden': False})
+
+    def test_neat_viewbar_keeps_the_original_height(self):
+        self.no_scrollbar()
+        for width in (768, 375):
+            with self.subTest(width=width):
+                self.load_fresh(self.neat_page, width)
+                height = self.cdp.evaluate(
+                    "Math.round(document.querySelector('#viewbar')"
+                    ".getBoundingClientRect().height)")
+                self.assertEqual(height, 56, '%dpx 에서 neat 상단 바 높이가 바뀌었다' % width)
+
+    def test_v6_viewbar_stays_one_line_at_375(self):
+        self.no_scrollbar()
+        self.load_fresh(self.pages[('example', 'light')], width=375)
+        result = self.cdp.evaluate(
+            "(()=>{const vb=document.querySelector('#viewbar');"
+            "const kids=[...vb.children].filter(e=>getComputedStyle(e).display!=='none');"
+            "return {bar:Math.round(vb.getBoundingClientRect().height),"
+            "centers:kids.map(e=>{const r=e.getBoundingClientRect();"
+            "return (r.top+r.height/2);})};})()")
+        self.assertLess(result['bar'], 70, '375px 에서 상단 바가 두 줄로 접혔다')
+        centers = result['centers']
+        self.assertLessEqual(max(centers) - min(centers), 1.5,
+                             '375px 상단 바의 버튼들이 같은 줄에 있지 않다: %r' % centers)
+
+    def test_compact_views_offer_44px_press_targets(self):
+        pages = (('v6', self.pages[('example', 'light')]), ('neat', self.neat_page))
+        for label, path in pages:
+            self.load_fresh(path, width=375)
+            for view in ('a', 'b', 'c'):
+                with self.subTest(where=label, view=view):
+                    self.cdp.evaluate("document.getElementById('v-%s').click()" % view)
+                    time.sleep(0.3)
+                    small = self.cdp.evaluate(
+                        "(()=>{const out=[];"
+                        "const sel='#compact a, #compact button, #compact summary, "
+                        "#compact [role=\"button\"], #compact [tabindex=\"0\"]';"
+                        "document.querySelectorAll(sel).forEach(e=>{"
+                        "const r=e.getBoundingClientRect();const cs=getComputedStyle(e);"
+                        "if(!r.width||!r.height||cs.display==='none'||cs.visibility==='hidden')return;"
+                        "if(r.width<43.5||r.height<43.5)out.push("
+                        "e.tagName+'.'+e.className+' '+Math.round(r.width)+'x'+Math.round(r.height));});"
+                        "return out;})()")
+                    self.assertEqual(small, [],
+                                     '%s %s 보기에 44px 미만 누름 대상이 있다' % (label, view))
+            # 뒤 시험이 기본(원본) 보기에서 시작하도록 보기 상태를 남기지 않는다.
+            self.cdp.evaluate('sessionStorage.clear()')
+
+    def test_refresh_with_one_more_done_item_keeps_flow_focus(self):
+        with open(self.pages[('example', 'light')], encoding='utf-8') as f:
+            html = f.read()
+        block = DATA_BLOCK_RE.search(html)
+        self.assertIsNotNone(block, '데이터 블록을 찾지 못했다')
+        data = json.loads(block.group(1).replace('<\\!', '<!'))
+        left = [it for it in data.get('items', []) if it.get('state') == 'left']
+        self.assertTrue(left, '완료로 바꿀 남음 항목이 없다')
+        target = left[0]
+        target['state'] = 'done'
+        target['doneAt'] = data.get('dataAt') or data.get('renderedAt') or FIXED_NOW
+        updated = (html[:block.start(1)] + json.dumps(data, ensure_ascii=False)
+                   + html[block.end(1):])
+
+        served = tempfile.mkdtemp(prefix='deadhd-refresh-')
+        page = os.path.join(served, 'page.html')
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write(html)
+        httpd = start_static_server(served)
+        url = 'http://127.0.0.1:%d/page.html' % httpd.server_address[1]
+        try:
+            self.cdp.viewport(1440)
+            self.cdp.goto(url)
+            self.cdp.evaluate('sessionStorage.clear()')
+            self.cdp.goto(url)
+            time.sleep(0.4)
+            nodes = self.cdp.evaluate("document.querySelectorAll('.v6node').length")
+            self.assertGreater(nodes, 1, '흐름 노드가 그려지지 않았다')
+            focused = self.cdp.evaluate(
+                "(()=>{const n=[...document.querySelectorAll('.v6node')]"
+                ".find(e=>e.getAttribute('data-id')!==%s);"
+                "if(!n)return null;n.focus();"
+                "return {id:n.getAttribute('data-id'),"
+                "count:document.querySelector('.v6prog b').textContent};})()"
+                % json.dumps(target.get('id')))
+            self.assertIsNotNone(focused, '포커스할 흐름 노드를 찾지 못했다')
+            time.sleep(0.3)
+            with open(page, 'w', encoding='utf-8') as f:
+                f.write(updated)
+            after = None
+            deadline = time.time() + 30
+            while time.time() < deadline:
+                after = self.cdp.evaluate(
+                    "(()=>({count:document.querySelector('.v6prog b').textContent,"
+                    "tag:document.activeElement.tagName,"
+                    "id:document.activeElement.getAttribute('data-id')}))()")
+                if after['count'] != focused['count']:
+                    break
+                time.sleep(0.5)
+            self.assertNotEqual(after['count'], focused['count'],
+                                '갱신 경로로 다시 그리지 않았다')
+            self.assertEqual(after['tag'], 'g', '갱신 뒤 포커스가 흐름 노드를 떠났다')
+            self.assertEqual(after['id'], focused['id'],
+                             '갱신 뒤 포커스가 다른 노드로 갔다')
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            shutil.rmtree(served, True)
 
     def test_text_only_plan_change_is_visible_in_the_rail(self):
         note = '15:2x 사용자 결정: 한도 알림톡 수신자를 운영자 번호에서 사이트 소유자 번호로 바꿈'

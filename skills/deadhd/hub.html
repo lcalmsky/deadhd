@@ -842,7 +842,8 @@ html:not([data-theme="neat"]) .ca-strip .now small { color: var(--v6-t-now); }
 
   function badgeEl(session) {
     const badge = el('span', 'badge');
-    badge.appendChild(badgeIcon(session.bucket));
+    // neat 판은 승인된 모양대로 점을 그린다. 다른 테마는 페이지와 같은 작은 상태 그림을 쓴다.
+    badge.appendChild(themeKey() === 'neat' ? el('i') : badgeIcon(session.bucket));
     const tool = session.lastTool || {};
     const sum = session.summary || {};
     let text = L.liveWorking;

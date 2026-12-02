@@ -1567,15 +1567,54 @@ body.v6 .v6name, body.v6 .v6sub {
 }
 
 /* ---------- 14b L4: 모바일 누름 영역 44px ----------
-   보이는 크기는 그대로 두고 padding·min-size 로 누름 영역만 넓힌다. */
+   누름 면은 44px 로 두고 보이는 알약은 테두리·::before 로 원래 크기를 그린다.
+   늘어난 만큼은 같은 양의 음수 margin 으로 되돌려 배치를 바꾸지 않는다. */
 @media (max-width: 1023px) {
   :root .seg-ctl button { min-width: 44px; height: 44px; }
   :root .star-btn, :root .hub-btn { min-width: 44px; min-height: 44px; }
   :root .theme { width: 44px; height: 44px; }
-  :root[data-theme="neat"] .seg-ctl button { min-width: 44px; height: 44px; }
+  /* neat 는 80cccf9 의 보이는 크기(알약 28px)로 되돌리고 누름 면만 44px 로 넓힌다. */
+  :root[data-theme="neat"] .seg-ctl button {
+    height: 44px; margin-block: -8px;
+    border-top: 8px solid transparent; border-bottom: 8px solid transparent;
+    background-clip: padding-box;
+  }
+  /* background 단축 속성이 clip 을 border-box 로 되돌리지 않게 상태 규칙에도 같은 값을 준다. */
+  :root[data-theme="neat"] .seg-ctl button[aria-pressed="true"] { background-clip: padding-box; }
+  @media (hover: hover) {
+    :root[data-theme="neat"] .seg-ctl button:hover { background-clip: padding-box; }
+  }
+  body.v6 .theme {
+    position: relative; isolation: isolate; width: 44px; height: 44px;
+    margin: -4px -4px -4px 4px; inset: auto !important;
+    background: none; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  body.v6 .theme::before {
+    content: ""; position: absolute; z-index: -1; left: 4px; right: 4px; top: 4px; bottom: 4px;
+    border-radius: 999px;
+    background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--bar-tint), var(--bar-tint));
+    box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
+    -webkit-backdrop-filter: blur(32px) saturate(170%); backdrop-filter: blur(32px) saturate(170%);
+  }
   :root[data-theme="neat"] .star-btn,
-  :root[data-theme="neat"] .hub-btn { min-width: 44px; min-height: 44px; }
-  body.v6 .theme { width: 44px; height: 44px; }
+  :root[data-theme="neat"] .hub-btn {
+    position: relative; isolation: isolate; height: 44px; margin-block: -8px;
+    background: none; border-color: transparent;
+  }
+  :root[data-theme="neat"] .star-btn::before,
+  :root[data-theme="neat"] .hub-btn::before {
+    content: ""; position: absolute; z-index: -1; left: -1px; right: -1px; top: 7px; bottom: 7px;
+    border: 1px solid var(--card-line); border-radius: 999px; background: var(--card);
+  }
+  @media (max-width: 767px) {
+    /* 375·320 에서 폭 44px 미만인 두 버튼만 좌우 투명 테두리로 누름 면을 채운다. */
+    :root[data-theme="neat"] #v-full,
+    :root[data-theme="neat"] #v-c {
+      border-inline: 3.5px solid transparent;
+      margin-inline: -3.5px;
+    }
+  }
   body.v6 .v6key a { display: inline-flex; align-items: center; min-height: 44px; margin: -14px 0; }
   body.v6 .v6needcard .tx .lnk,
   body.v6 .v6log .lnk,
@@ -1587,15 +1626,22 @@ body.v6 .v6name, body.v6 .v6sub {
   :root .card .ev span > a.lnk { padding: 13px 4px; margin: -13px -4px; }
   :root .substeps .sub-s a.lnk { padding: 13px 4px; margin: -13px -4px; }
   :root h1 .key a { display: inline-flex; align-items: center; min-height: 44px; margin: -5px 0; }
-  :root #meta .chip {
+  :root #meta a.chip {
     position: relative; isolation: isolate; display: inline-flex; align-items: center;
-    min-height: 44px; margin: -11px 0; padding: 0; background: none; box-shadow: none;
+    min-height: 44px; margin-block: -10.4px;
+    background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   }
-  :root #meta .chip::after {
-    content: ""; position: absolute; z-index: -1; left: -10px; right: -10px;
-    top: 11px; bottom: 11px; border-radius: 6px; background: var(--track);
+  :root #meta a.chip::after {
+    content: ""; position: absolute; z-index: -1; left: 0; right: 0;
+    top: 10.4px; bottom: 10.4px; border-radius: 12px;
+    background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+    box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
-  :root[data-theme="neat"] #meta .chip::after { left: -8px; right: -8px; border-radius: 8px; background: var(--bg); }
+  :root[data-theme="neat"] #meta a.chip::after {
+    border-radius: 8px; background: var(--bg); box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
   :root #meta .chip .lnk { display: inline-block; padding: 13px 4px; margin: -13px -4px; }
   /* 레인 보드는 neat 레이어에만 보인다. 탭은 보이는 알약 높이를 그대로 두고 누름 면만 44px 로 넓힌다. */
   :root .bd-tab {
@@ -1611,6 +1657,62 @@ body.v6 .v6name, body.v6 .v6sub {
   :root[data-theme="neat"] .bd-tab[aria-selected="true"] { background: transparent; border-color: transparent; }
   :root .bd-grp { min-height: 44px; }
   :root .bd-k .lnk { display: inline-block; padding: 15px 4px; margin: -15px -4px; }
+  /* 컴팩트 보기: 보이는 칩·접기 줄은 그대로 두고 누름 면만 44px 로 넓힌다. */
+  :root .cx-key { display: inline-block; padding: 15px 4px; margin: -15px -4px; }
+  :root .cx-ev a {
+    position: relative; isolation: isolate; display: inline-flex; align-items: center;
+    min-height: 44px; margin-block: -10.4px; background: none;
+  }
+  :root .cx-ev a::before {
+    content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 10.4px; bottom: 10.4px;
+    border-radius: 6px; background: var(--track);
+  }
+  :root[data-theme="neat"] .cx-ev a::before { border-radius: 8px; background: var(--bg); }
+  :root .cx-subs a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; }
+  :root .ca-rest summary { padding-block: 12px; margin-block: -12px; }
+  :root .cc-chips button {
+    position: relative; isolation: isolate; min-height: 44px; margin-block: -8.4px;
+    background: none; border-color: transparent;
+  }
+  :root .cc-chips button[aria-pressed="true"] { border-color: transparent; }
+  :root .cc-chips button::before {
+    content: ""; position: absolute; z-index: -1; left: -1px; right: -1px; top: 7.4px; bottom: 7.4px;
+    border: 1px solid var(--card-line); border-radius: 999px; background: var(--track);
+  }
+  :root .cc-chips button[aria-pressed="true"]::before {
+    border-color: color-mix(in srgb, var(--done) 45%, transparent);
+  }
+}
+
+/* v6 휴대폰 상단 바: 시안과 같은 보이는 크기로 되돌리고 누름 면만 44px 로 넓힌다. */
+@media (max-width: 600px) {
+  /* 좁은 두 버튼은 좌우 투명 테두리로 누름 면만 44px 로 늘리고 음수 margin 으로 폭을 되돌린다. */
+  body.v6 #v-full, body.v6 #v-c {
+    border-inline: 5px solid transparent;
+    margin-inline: -5px;
+  }
+  body.v6 .viewbar { gap: 6px; }
+  body.v6 .seg-ctl button {
+    height: 44px; margin-block: -6px; padding: 0 5px;
+    border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+    background-clip: padding-box;
+  }
+  body.v6 .seg-ctl button[aria-pressed="true"] { background-clip: padding-box; }
+  @media (hover: hover) {
+    body.v6 .seg-ctl button:hover { background-clip: padding-box; }
+  }
+  body.v6 .star-btn, body.v6 .hub-btn {
+    position: relative; isolation: isolate; height: 44px; margin-block: -6px; padding: 0 6px;
+    background: none; border-color: transparent; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  body.v6 .star-btn::before, body.v6 .hub-btn::before {
+    content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 6px; bottom: 6px;
+    border-radius: 999px;
+    background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+    box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
 }
 </style>
 </head>
