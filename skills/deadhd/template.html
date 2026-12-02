@@ -2325,7 +2325,7 @@ body.v6 .v6name, body.v6 .v6sub {
   let RENDER = null, vst = { v: 'full', o: 'auto', chip: 'done' }, vstKey = null;
   let prevStates = null, statusSec = null, boardSec = null;
   // v6 페이지: 흐름 노드를 누르면 고른 단계를 기억하고, Esc 로 지금 단계로 돌아간다 (W-PAGE-11).
-  let v6Picked = null, V6_REDRAW = null, v6Mounted = false;
+  let v6Picked = null, V6_REDRAW = null, v6Mounted = false, v6FontsHooked = false;
   // 다시 그릴 때는 막대가 0 에서 자라지 않게 한다. 처음 그린 화면에서만 입장 애니메이션을 쓴다.
   const settleV6 = () => { if (v6Mounted && document.body && document.body.classList) document.body.classList.add('v6-settled'); };
   const box = $('compact');
@@ -3891,11 +3891,27 @@ body.v6 .v6name, body.v6 .v6sub {
     }
     return false;
   }
-  function v6BuildFlow() {
+  // 붐빔 판정은 그 무렵 그려 둔 가로 배치의 글자 폭을 재야 한다. 판 밖에 측정용 사본을 잠깐
+  // 붙였다 떼어, 판정이 그대로면 차트의 DOM 은 건드리지 않는다.
+  function v6FlowCrowdedIn(chart, horiz, width) {
+    if (typeof document === 'undefined' || !document.createElement) return false;
+    const probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;'
+      + 'width:' + width + 'px';
+    probe.innerHTML = horiz;
+    chart.appendChild(probe);
+    try { return v6FlowNamesCrowded(probe); }
+    finally { chart.removeChild(probe); }
+  }
+  function v6BuildFlow(remeasure) {
     const chart = $('v6chart');
     if (!chart) return;
     const flowEl = $('v6flow');
     const width = chart.clientWidth || (flowEl && flowEl.clientWidth ? flowEl.clientWidth - 32 : 0);
+    // 스트립 보기로 판이 숨은 동안에는 폭도 글자 폭도 잴 수 없다. 0 폭으로 판정해 캐시하면
+    // 원본으로 돌아와도 작은 글자의 가로 흐름이 굳는다. 측정을 못 했으면 놓아주지 않는다.
+    if (!width || (chart.getClientRects && !chart.getClientRects().length)) return;
     const mobile = typeof innerWidth === 'number' ? innerWidth <= 600 : false;
     const held = chart.contains && chart.contains(document.activeElement)
       ? document.activeElement.getAttribute('data-focus-key') : null;
@@ -3904,21 +3920,17 @@ body.v6 .v6name, body.v6 .v6sub {
     // 가로 배치 SVG 까지 키에 넣어, 이름이 길어지거나 짧아지면 다시 잰다.
     const key = width + '|' + horiz;
     let wasVertical;
-    let measured = false;
-    if (chart.__v6flowKey === key) wasVertical = !!chart.__v6flowVertical;
+    if (!remeasure && chart.__v6flowKey === key) wasVertical = !!chart.__v6flowVertical;
     else if (mobile) wasVertical = true;
-    else {
-      chart.innerHTML = horiz;
-      measured = true;
-      wasVertical = v6FlowNamesCrowded(chart);
-    }
+    else wasVertical = v6FlowCrowdedIn(chart, horiz, width);
     const html = wasVertical ? v6FlowSVG(mobile, width, true) : horiz;
-    if (measured || chart.__v6html !== html || !chart.firstChild) {
+    const changed = chart.__v6html !== html || !chart.firstChild;
+    chart.__v6flowWidth = width;
+    chart.__v6flowKey = key;
+    chart.__v6flowVertical = wasVertical;
+    chart.__v6html = html;
+    if (changed) {
       chart.innerHTML = html;
-      chart.__v6flowWidth = width;
-      chart.__v6flowKey = key;
-      chart.__v6flowVertical = wasVertical;
-      chart.__v6html = html;
       const nodes = chart.querySelectorAll ? chart.querySelectorAll('.v6node') : [];
       Array.prototype.forEach.call(nodes, n => {
         const id = n.getAttribute('data-id');
@@ -4070,6 +4082,13 @@ body.v6 .v6name, body.v6 .v6sub {
     v6Mounted = true;
     if ($('footer') && !$('footer').hidden) $('v6footer').appendChild($('footer'));
     V6_REDRAW = () => { settleV6(); v6BuildFlow(); v6BuildMain(); };
+    // 워드마크 글꼴이 늦게 붙으면 역 이름 폭이 1px 남짓 바뀌어 경계 폭의 판정이 뒤집힌다.
+    // 처음 잰 뒤 글꼴이 다 붙었을 때 한 번 다시 재고, 판정이 같으면 DOM 은 그대로 둔다.
+    if (!v6FontsHooked && typeof document !== 'undefined' && document.fonts
+        && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+      v6FontsHooked = true;
+      document.fonts.ready.then(() => { if (v6Mounted) v6BuildFlow(true); });
+    }
   }
   buildV6();
 
@@ -4098,7 +4117,12 @@ body.v6 .v6name, body.v6 .v6sub {
     }
     ['full', 'a', 'b', 'c'].forEach(v => { const b = $('v-' + v); if (b) b.setAttribute('aria-pressed', String(v === vst.v)); });
     ['auto', 'land', 'port'].forEach(o => { const b = $('o-' + o); if (b) b.setAttribute('aria-pressed', String(o === vst.o)); });
-    if (vst.v === 'full' || !RENDER) { box.hidden = true; delete $('viewbar').dataset.o; return; }
+    if (vst.v === 'full' || !RENDER) {
+      box.hidden = true; delete $('viewbar').dataset.o;
+      // 다른 보기로 숨은 동안 창 폭이 바뀌었으면 흐름 판 폭도 달라졌다. 돌아올 때 다시 잰다.
+      if (v6On && V6_REDRAW) V6_REDRAW();
+      return;
+    }
     vst.oe = vst.o === 'auto' ? (landMq.matches ? 'land' : 'port') : vst.o;
     box.dataset.o = vst.oe;
     $('viewbar').dataset.o = vst.oe;

@@ -7579,6 +7579,86 @@ class V6PageTest(unittest.TestCase):
                       '보조 줄이 빈 역이 섞였다고 1440 에서 세로 배치가 됐다: %r' % got)
         self.assertEqual(got['subs'].count(''), len(emptied), '빈 보조 줄이 사라졌다: %r' % got)
 
+    def test_flow_remeasures_after_width_changes_while_hidden(self):
+        # 스트립 보기로 흐름 판이 숨은 동안 창을 줄이면 폭을 잴 수 없다. 그때 잰 0 폭 판정을
+        # 캐시하면 원본으로 돌아와도 작은 글자의 가로 흐름이 남는다. 돌아올 때 다시 잰다.
+        probe = ("(()=>{const c=document.querySelector('#v6chart');"
+                 "const s=c&&c.querySelector('svg');if(!s)return null;"
+                 "return {v:!!c.__v6flowVertical,box:s.getAttribute('viewBox'),"
+                 "key:c.__v6flowKey};})()")
+        uri = pathlib.Path(self.pages[('cas1820', 'light')]).as_uri()
+        self.cdp.viewport(1100)
+        self.cdp.goto(uri)
+        self.cdp.evaluate('sessionStorage.clear()')
+        self.cdp.goto(uri)
+        time.sleep(0.4)
+        before = self.cdp.evaluate(probe)
+        self.assertIsNotNone(before, '흐름 그림을 찾지 못했다')
+        self.assertIs(before['v'], False, '1100px 에서 가로 배치가 아니다: %r' % before)
+        self.cdp.evaluate("document.querySelector('#v-a').click()")
+        time.sleep(0.3)
+        self.cdp.viewport(700)
+        time.sleep(0.8)
+        self.cdp.evaluate("document.querySelector('#v-full').click()")
+        time.sleep(0.6)
+        got = self.cdp.evaluate(probe)
+        self.assertIsNotNone(got, '원본으로 돌아온 뒤 흐름 그림이 없다')
+        self.assertTrue(got['v'], '숨은 동안 0 폭으로 잰 판정이 남았다: %r' % got)
+        self.assertFalse(str(got['key']).startswith('0|'),
+                         '0 폭 판정이 캐시에 남았다: %r' % got)
+        self.cdp.evaluate('sessionStorage.clear()')
+        self.cdp.goto(uri)
+        time.sleep(0.4)
+        fresh = self.cdp.evaluate(probe)
+        self.assertIsNotNone(fresh, '700px 새 로드에서 흐름 그림이 없다')
+        self.assertEqual(got['box'], fresh['box'],
+                         '700px 새 로드와 viewBox 가 다르다: %r vs %r' % (got, fresh))
+        self.assertIs(got['v'], fresh['v'],
+                      '700px 새 로드와 판정이 다르다: %r vs %r' % (got, fresh))
+
+    def test_flow_remeasures_after_fonts_load(self):
+        # 웹 글꼴이 붙으면 이름 폭이 1px 남짓 바뀌어 경계 폭의 판정이 뒤집힐 수 있다.
+        # document.fonts.ready 가 풀린 뒤 한 번 다시 재는지, 그 판정이 판에 반영되는지 본다.
+        # 글꼴 차이 대신 판 위 글자를 넓혀, 다시 쟀는지를 판정 변화로 확인한다.
+        gate = ("(()=>{const p=new Promise(r=>{window.__v6ResolveFonts=r;});"
+                "try{Object.defineProperty(document.fonts,'ready',{configurable:true,get:()=>p});"
+                "window.__v6FontGate='ok';}catch(e){window.__v6FontGate=String(e);}})()")
+        probe = ("(()=>{const c=document.querySelector('#v6chart');"
+                 "const s=c&&c.querySelector('svg');if(!s)return null;"
+                 "return {v:!!c.__v6flowVertical,box:s.getAttribute('viewBox')};})()")
+        uri = pathlib.Path(self.pages[('cas1820', 'light')]).as_uri()
+        self.cdp.call('Page.enable', {})
+        added = self.cdp.call('Page.addScriptToEvaluateOnNewDocument', {'source': gate})
+        identifier = added.get('result', {}).get('identifier')
+        try:
+            self.cdp.viewport(1024)
+            self.cdp.goto(uri)
+            self.cdp.evaluate('sessionStorage.clear()')
+            self.cdp.goto(uri)
+            time.sleep(0.4)
+            self.assertEqual(self.cdp.evaluate('window.__v6FontGate'), 'ok',
+                             'document.fonts.ready 가짜 약속을 심지 못했다')
+            before = self.cdp.evaluate(probe)
+            self.assertIsNotNone(before, '흐름 그림을 찾지 못했다')
+            self.assertIs(before['v'], False, '1024px 에서 가로 배치가 아니다: %r' % before)
+            self.cdp.evaluate(
+                "(()=>{const s=document.createElement('style');"
+                "s.textContent='body.v6 .v6name,body.v6 .v6sub{letter-spacing:20px}';"
+                "document.head.appendChild(s);})()")
+            self.cdp.evaluate('window.__v6ResolveFonts()')
+            deadline = time.time() + 5
+            got = None
+            while time.time() < deadline:
+                got = self.cdp.evaluate(probe)
+                if got and got['v']:
+                    break
+                time.sleep(0.2)
+            self.assertTrue(got and got['v'], '글꼴 로드 뒤 다시 재지 않았다: %r' % got)
+        finally:
+            if identifier:
+                self.cdp.call('Page.removeScriptToEvaluateOnNewDocument',
+                              {'identifier': identifier})
+
     def tab_to(self, selector, limit=100):
         self.cdp.evaluate("(()=>{const a=document.activeElement;if(a&&a.blur)a.blur();})()")
         matches = ("document.activeElement && document.activeElement.matches(%s)"
