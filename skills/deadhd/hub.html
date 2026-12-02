@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__HUB_TITLE__</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%20width%3D%2216%22%20height%3D%2216%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%224%22%20fill%3D%22%231f2333%22/%3E%3Cpath%20d%3D%22M3%208.3l1.9%201.9L8%206.8%22%20fill%3D%22none%22%20stroke%3D%22%2310b981%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2211.5%22%20cy%3D%228.3%22%20r%3D%222.6%22%20fill%3D%22%238b5cf6%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+KR:wght@400;700;900&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Gothic+A1:wght@400;700;900&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Hahmlet:wght@400;700;900&display=swap" rel="stylesheet">
@@ -17,8 +18,6 @@ try{v=v||localStorage.getItem('html-theme')}catch(e){}
 if(v==='light'||v==='dark')d.dataset.theme=v;})();
 </script>
 <style>
-@property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-
 __THEME_CSS__
 
 * { box-sizing: border-box; }
@@ -107,12 +106,13 @@ h1 {
 .tile-key a { color: inherit; text-decoration: none; }
 .tile-place { display: inline-block; margin: 4px 8px 0 0; font-size: 11.5px; color: var(--ink-3); }
 .strip { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; }
-.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
-.dot.done { background: var(--done); }
-.dot.now { background: var(--now); box-shadow: 0 0 0 3px color-mix(in srgb, var(--now) 25%, transparent); }
-.dot.side { border: 1.5px solid var(--side); background: linear-gradient(90deg, var(--side) 50%, transparent 50%); }
-.dot.left { border: 1.5px dashed var(--left); }
-.dot.blocked { background: var(--blocked); }
+.dot { width: 16px; height: 16px; display: inline-block; flex: none; }
+.dot.done { color: var(--done); }
+.dot.now { color: var(--now); }
+.dot.side { color: var(--side); }
+.dot.left { color: var(--ink-3); }
+.dot.blocked { color: var(--blocked); }
+.dot.stall { color: var(--now-deep); }
 .tile-main {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
   margin-top: 10px; font-size: 12.5px; color: var(--ink-3);
@@ -140,17 +140,6 @@ h1 {
 .tile-done .badge i, .tile-untracked .badge i { animation: none; }
 .tile-ended, .tile-stale { opacity: .6; }
 .tile-ended .badge i, .tile-stale .badge i { animation: none; }
-[data-theme="ink"] .dot.blocked, [data-theme="ink"] .dot.left {
-  background: repeating-linear-gradient(45deg, var(--ink) 0 2px, transparent 2px 4px); border: 1px solid var(--ink);
-}
-[data-theme="ink"] .dot.now { box-shadow: none; }
-[data-theme="ink"] .tile-wait {
-  background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 6px, transparent 6px 12px);
-  box-shadow: none; border-color: var(--ink);
-}
-[data-theme="ink"] .tile-wait .tile-main {
-  display: inline-flex; padding: 4px 10px; margin-left: -10px; border-radius: 8px; background: var(--bg);
-}
 
 /* ---------- 종료·지난 세션 ---------- */
 details { margin-top: 30px; }
@@ -164,7 +153,9 @@ details summary {
 .ended-list .e-key { font-family: var(--f-mono); font-size: 11px; }
 .ended-list .e-place { font-size: 11px; }
 .ended-list .e-upd { margin-left: auto; font-family: var(--f-mono); font-size: 11px; white-space: nowrap; }
-#empty { margin-top: 40px; color: var(--ink-3); }
+#empty { margin-top: 56px; color: var(--ink-3); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+#empty[hidden] { display: none; }
+#empty p { margin: 0; line-height: 1.6; }
 
 /* ---------- 알림 띠 ---------- */
 .notice { position: fixed; left: 50%; bottom: 18px; z-index: 5; transform: translateX(-50%); margin: 0; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; color: var(--blocked-2); background: var(--card); border: 1px solid color-mix(in srgb, var(--blocked) 45%, transparent); backdrop-filter: blur(16px); }
@@ -196,8 +187,8 @@ details summary {
 :root[data-theme="dark"] .theme .sun { display: block; }
 :root[data-theme="dark"] .theme .moon { display: none; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .theme .sun { display: block; }
-  :root:not([data-theme="light"]) .theme .moon { display: none; }
+  :root:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sakura"]) .theme .sun { display: block; }
+  :root:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sakura"]) .theme .moon { display: none; }
 }
 .theme[hidden] { display: none !important; }
 .keyhint {
@@ -219,7 +210,7 @@ details summary {
   background: var(--card); color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--card-line);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys {
+:root .keys {
   background: color-mix(in srgb, var(--bg) 90%, transparent);
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
@@ -231,81 +222,81 @@ details summary {
 .keys .grp { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
 .tile.is-current { outline: 2px solid var(--accent, var(--now)); outline-offset: 4px; }
 
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) body {
+:root body {
   background: transparent; font-family: var(--font-body); font-variant-numeric: tabular-nums;
   transition: background-color .2s ease, color .2s ease;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .backdrop { display: block; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme { display: grid; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme[hidden] { display: none !important; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keyhint {
+:root .backdrop { display: block; }
+:root .theme { display: grid; }
+:root .theme[hidden] { display: none !important; }
+:root .keyhint {
   display: inline-flex; color: var(--body);
   background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--bar-tint), var(--bar-tint));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
   -webkit-backdrop-filter: blur(32px) saturate(170%); backdrop-filter: blur(32px) saturate(170%);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .kbd {
+:root .kbd {
   color: var(--body);
   background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--kbd-line);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys dl { color: var(--body); }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys .grp { color: var(--muted); }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) h1 {
+:root .keys dl { color: var(--body); }
+:root .keys .grp { color: var(--muted); }
+:root h1 {
   font-family: var(--font-body); font-size: 26px; line-height: 35px; font-weight: 700; letter-spacing: -.01em;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .hub-h {
+:root .hub-h {
   font-family: var(--font-body); font-size: 15px; line-height: 22.5px; font-weight: 700; letter-spacing: -.01em;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .notice {
+:root .tile,
+:root .notice {
   background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--tint), var(--tint));
   border: 0; border-radius: 20px;
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .grid { gap: 16px; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile { padding: 24px; transition: background-color .15s ease, box-shadow .15s ease; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile:hover {
+:root .grid { gap: 16px; }
+:root .tile { padding: 24px; transition: background-color .15s ease, box-shadow .15s ease; }
+:root .tile:hover {
   border-color: transparent;
   background: linear-gradient(150deg, var(--hover-hi), var(--hover-lo)), linear-gradient(var(--tint), var(--tint));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile.is-current {
+:root .tile.is-current {
   outline: none;
   background: linear-gradient(150deg, var(--now-hi), var(--now-lo)), linear-gradient(var(--tint), var(--tint));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--now-shadow);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme:hover {
+:root .theme:hover {
   background: linear-gradient(150deg, var(--hover-hi), var(--hover-lo)),
     linear-gradient(var(--bar-tint), var(--bar-tint));
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) :focus-visible {
+:root :focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile-title {
+:root .tile-title {
   font-family: var(--font-body); font-size: 20px; line-height: 29px; font-weight: 700; letter-spacing: -.01em;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile-main,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile-sub,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile-ask { font-size: 13px; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .badge,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile-view,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile-key {
+:root .tile-main,
+:root .tile-sub,
+:root .tile-ask { font-size: 13px; }
+:root .badge,
+:root .tile-view,
+:root .tile-key {
   border: 0;
   background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) details summary {
+:root details summary {
   font-family: var(--font-body); font-size: 15px; font-weight: 700; letter-spacing: -.01em;
 }
 @media (max-width: 1023px) {
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) main { max-width: 720px; }
+  :root main { max-width: 720px; }
 }
 @media (max-width: 767px) {
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile { padding: 20px; }
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keyhint { height: 44px; }
+  :root .tile { padding: 20px; }
+  :root .keyhint { height: 44px; }
   .theme { width: 44px; height: 44px; top: 8px !important; right: 12px !important; }
 }
 @media (hover: none) {
@@ -314,6 +305,19 @@ details summary {
 </style>
 </head>
 <body data-fx="max">
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <mask id="dhd-m-done" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M8 12.4l2.7 2.7L16.2 9.6" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></mask>
+    <mask id="dhd-m-blocked" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></mask>
+    <mask id="dhd-m-stall" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M12 7.2v5.6" stroke="#000" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1.3" fill="#000"/></mask>
+  </defs>
+  <symbol id="st-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" mask="url(#dhd-m-done)"/></symbol>
+  <symbol id="st-now" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5a5.5 5.5 0 0 1 5.5 5.5H12z" fill="currentColor"/></symbol>
+  <symbol id="st-side" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></symbol>
+  <symbol id="st-left" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3.14 3.14"/></symbol>
+  <symbol id="st-blocked" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" mask="url(#dhd-m-blocked)"/></symbol>
+  <symbol id="st-stall" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" mask="url(#dhd-m-stall)"/></symbol>
+</svg>
 <div class="backdrop" aria-hidden="true"></div>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 
@@ -345,7 +349,7 @@ details summary {
     <summary id="endedHead"></summary>
     <ul class="ended-list" id="endedList"></ul>
   </details>
-  <p id="empty" hidden></p>
+  <div id="empty" hidden><svg class="empty-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" width="120" height="80" fill="none" stroke-linecap="round" aria-hidden="true"><g stroke="var(--ink-3, #6a718c)" stroke-width="2"><rect x="14" y="18" width="80" height="50" rx="10"/><path d="M28 34h36M28 44h26M28 54h16"/><rect x="26" y="10" width="80" height="50" rx="10" stroke-dasharray="4 4" opacity=".6"/></g><svg x="88" y="6" width="24" height="24" style="color:var(--done)"><use href="#st-done"/></svg></svg><p id="emptyText"></p></div>
 </main>
 
 <button class="keyhint" id="keyhint" type="button"><span class="kbd">?</span><span id="keyhintText">키 목록</span></button>
@@ -360,6 +364,15 @@ details summary {
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  const stIcon = st => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'dot ' + st);
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#st-' + st);
+    svg.appendChild(use);
+    return svg;
+  };
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -498,8 +511,8 @@ details summary {
       legendSide: 'Parallel',
       legendLeft: 'Left',
       legendBlocked: 'Blocked',
-      themeDark: '다크 모드로',
-      themeLight: '라이트 모드로',
+      themeDark: 'Switch to dark mode',
+      themeLight: 'Switch to light mode',
       keyhint: 'Key list',
       keysTitle: 'Key list',
       keysCommon: 'Every page',
@@ -638,7 +651,7 @@ details summary {
     [['done', L.legendDone], ['now', L.legendNow], ['side', L.legendSide],
      ['left', L.legendLeft], ['blocked', L.legendBlocked]].forEach(([cls, label]) => {
       const item = el('span');
-      item.appendChild(el('i', 'dot ' + cls));
+      item.appendChild(stIcon(cls));
       item.appendChild(document.createTextNode(label));
       box.appendChild(item);
     });
@@ -725,7 +738,7 @@ details summary {
     const states = Array.isArray(sum.states) ? sum.states : [];
     if (states.length) {
       const strip = el('div', 'strip');
-      states.forEach(st => strip.appendChild(el('i', 'dot ' + st)));
+      states.forEach(st => strip.appendChild(stIcon(st)));
       a.appendChild(strip);
     }
 
@@ -787,7 +800,7 @@ details summary {
   $('sec-done').hidden = !groups.done.length;
   $('sec-ended').hidden = !ended.length;
   $('empty').hidden = sessions.length > 0;
-  $('empty').textContent = L.empty;
+  $('emptyText').textContent = L.empty;
 
   // 다시 그리면서 포커스가 있던 요소가 사라졌으면 같은 키의 새 요소로 되돌린다.
   if (focusKey && (!document.activeElement || document.activeElement === document.body)) focusTo(focusKey);

@@ -74,15 +74,15 @@ The same progress can be shown three ways. The band and the status line are show
 | `statusline` | One line under the prompt | The session state and the last tool, plus the ticket key and title, the pull request of the step in progress, the next step, the completion estimate, the last update, background tasks, and compactions |
 | `html` | The browser page | The progress page above |
 
-The checklist's state file is written when `/deadhd` runs. Before that the mod watches the session's own events and draws the **session state** (`● working Nm in` / `❯ waiting for input Nm in`) and the **last tool** (`⚙ tool Ns ago`). The status line adds the **compactions** it watched (`⇊ compacted N`). That is why the session's state shows the moment it starts, with nothing left in the conversation. There is no page yet, so the `⏵` (Enable) button stands where `⧉` (Open) does; pressing it sends Claude a request to show the checklist. Running `/deadhd` does the same.
+The checklist's state file is written when `/deadhd` runs. Before that the mod watches the session's own events and draws the **session state** (`working Nm in` / `waiting for input Nm in`) and the **last tool** (`tool Ns ago`). The status line adds the **compactions** it watched (`compacted N`). That is why the session's state shows the moment it starts, with nothing left in the conversation. There is no page yet, so the `[Enable]` button stands where `[Open]` does; pressing it sends Claude a request to show the checklist. Running `/deadhd` does the same.
 
 Turn this HUD off with `python3 <skill-dir>/config.py set hud off` (the path is under [Settings](#settings)), or in `/deadhd setup`. The session state, the wait for input, and the last tool are then not drawn: the line starts once `/deadhd` has written the checklist. Turning it back on reaches the line without a restart.
 
-**The band** grows a second row when a step is stuck. `/deadhd-band` folds it back to the session state with the `⧉` (Open) and `+` (Expand) buttons.
+**The band** grows a second row when a step is stuck. `/deadhd-band` folds it back to the session state with the `[Open]` and `[Expand]` buttons.
 
 <p align="center"><img src="docs/band.en.png" alt="The band, the session HUD, and a second row for a stuck step" width="800"></p>
 
-**The status line** carries the same state file with more fields. The ticket key and the pull request of the step in progress are links you can press. When the row is wider than the terminal, the title is cut first and gets a `…`; if it still does not fit, the less important fields go first, and the session state and the done count always stay. The `⧉` (Open) button at the end of the row opens the page. `/deadhd-statusline` folds it back to the session state alone. If it sits flush against another plugin's status line, `python3 <skill-dir>/config.py set divider on` (the path is under [Settings](#settings)) draws a rule above it.
+**The status line** carries the same state file with more fields. The ticket key and the pull request of the step in progress are links you can press. When the row is wider than the terminal, the title is cut first and gets a `…`; if it still does not fit, the less important fields go first, and the session state and the done count always stay. The `[Open]` button at the end of the row opens the page. `/deadhd-statusline` folds it back to the session state alone. If it sits flush against another plugin's status line, `python3 <skill-dir>/config.py set divider on` (the path is under [Settings](#settings)) draws a wordless rule above it.
 
 <p align="center"><img src="docs/statusline.en.png" alt="The status line under the prompt" width="800"></p>
 
@@ -93,7 +93,7 @@ The band and the status line are drawn by the deadhd plugin's mod (`skills/deadh
 <details>
 <summary>How the band and the status line handle the page file</summary>
 
-Under `band` and `statusline` the page file is not written straight away. The state summary and the hub are rewritten on every update; the page is written when it is first opened (`/deadhd-open`, the `⧉` (Open) button) and from then on with every update. A session with no page yet shows its display name (`band`/`status line`) or `no page yet` in the hub instead of a link. A command that does not match the current display answers in one line with how to switch.
+Under `band` and `statusline` the page file is not written straight away. The state summary and the hub are rewritten on every update; the page is written when it is first opened (`/deadhd-open`, the `[Open]` button) and from then on with every update. A session with no page yet shows its display name (`band`/`status line`) or `no page yet` in the hub instead of a link. A command that does not match the current display answers in one line with how to switch.
 
 </details>
 
@@ -132,7 +132,7 @@ The browser measures how long a lane has been quiet past its `stallAfter` (10 mi
 
 ### Themes and fonts
 
-Nine themes in a 3×3 gallery. You can see a multi-lane flow, blocked work, a completion estimate that crosses midnight, and a state where every step is done. `system` is left out of the gallery because it follows the operating system's setting.
+Nine themes in a 3×3 gallery. You can see a multi-lane flow, blocked work, a completion estimate that crosses midnight, and a state where every step is done. `system` is left out of the gallery because it follows the operating system's setting. All nine themes share one glass panel; a theme changes only the background color and the three background glow colors. State colors are the same in every theme, and a state shows as a symbol inside a colored circle.
 
 <p align="center"><img src="docs/themes.en.png" alt="A gallery of nine themes" width="800"></p>
 
@@ -146,24 +146,24 @@ Pick a default with `/deadhd setup`, or change it for one run with `/deadhd --th
 | `system` | Follows the operating system's light/dark setting (recommended) |
 | `light` | Always the light theme |
 | `dark` | Always the dark theme (Aurora) |
-| `neon` | Cyberpunk neon: near-black violet with cyan, magenta, and fluorescent yellow |
-| `synthwave` | Synthwave sunset: deep violet over a pink-and-orange retro sunset |
-| `matrix` | Matrix terminal: green monochrome on black, every glyph monospaced |
-| `nord` | Nord arctic: a calm palette that is easy on the eyes over a long session |
-| `paper` | Paper notebook: a warm paper-texture light theme with a serif heading |
-| `sakura` | Sakura: a cherry-blossom pink light theme with a handwritten heading |
-| `ink` | Ink: pure white on pure black. States are told apart by fill, outline, and hatching instead of color |
+| `neon` | Cyberpunk neon: near-black violet with cyan, violet, and magenta background glows |
+| `synthwave` | Synthwave sunset: deep violet with violet and pink background glows |
+| `matrix` | Matrix terminal: black with green background glows |
+| `nord` | Nord arctic: a calm navy with blue background glows |
+| `paper` | Paper notebook: a warm paper color with golden background glows |
+| `sakura` | Sakura: a cherry-blossom pink with pink background glows |
+| `ink` | Ink: pure black with gray background glows |
 
 </details>
 
 <details>
 <summary>Twelve heading font presets</summary>
 
-A preset bundles the family, weight, and letter spacing, and the default `default` keeps the heading font the theme already sets. The body font does not change.
+A preset bundles the family, weight, and letter spacing, and the default `default` keeps the heading font all nine themes share (Pretendard). The body font does not change.
 
 | Value | Family | Weight · letter spacing |
 |---|---|---|
-| `default` | The theme's own font | Follows the theme |
+| `default` | The shared heading font (Pretendard) | 700 · -0.02em |
 | `pretendard` | Pretendard Variable | 800 · -0.03em |
 | `noto-sans` | Noto Sans KR | 900 · -0.03em |
 | `plex-sans` | IBM Plex Sans KR | 700 · -0.02em |
@@ -192,6 +192,7 @@ A preset bundles the family, weight, and letter spacing, and the default `defaul
 - **Steps** clicking the step line expands the previous, current, and next steps inside the row. On the selected row, `→` expands and pressing it again shows all steps, while `←` collapses them one at a time
 - **Progress page** the document button opens the deadhd progress page in a browser. If it cannot be opened, a short failure notice appears at the bottom of the popover and panel
 - **Activity** an activity line such as `1 compaction · 2 shells · Bash 12 seconds ago`
+- **Blocked steps** a session whose turn ended with only background work left still moves to needs attention when its checklist has a blocked step, and the card shows that step's ask
 
 A session whose turn ended before its checklist was finished keeps a step line on its done row. Pulse raises a card under the menu bar when a session waits for you or finishes, and clicking a row jumps to that session's Orca terminal or its herdr or tmux pane. deadhd works fully without it; Pulse only adds the menu bar as one more place to look. Install it with Homebrew.
 
@@ -316,7 +317,7 @@ When another plugin's status line sits right above this one, `divider` draws a r
 
 | Value | Behavior |
 |---|---|
-| `on` | Draws a `── progress ───…` rule above the status line, setting it apart from another plugin's status line |
+| `on` | Draws one wordless line of `─` above the status line, setting it apart from another plugin's status line |
 | `off` | Draws no rule. Another line can sit flush against the status line |
 
 Turn it on with `python3 <skill-dir>/config.py set divider on`. An unset value reads as `off`, and it draws in the status line view only.

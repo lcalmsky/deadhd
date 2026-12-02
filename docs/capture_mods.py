@@ -31,34 +31,21 @@ TERM_COLS = 0
 
 # ── register.tsx 의 줄 만들기 ────────────────────────────────────────────────
 
-BAR_CELLS = 6
-SEP = ' · '
-STATUS_MARK = '◆'
-
-# 기호 칸을 얻는 필드. 줄의 표지·진행·제목만 글자만 그린다(register.tsx 의 CHIP_FIELDS).
-CHIP_FIELDS = frozenset((
-    'current', 'next', 'eta', 'etaBand', 'ago', 'agoQuiet', 'stuck', 'left', 'leftCount',
-    'allDone', 'pr', 'blocked', 'ask', 'background', 'compacted', 'session', 'tool',
-))
-CHIP_PAD = 1
-
-
-def is_chip(tag):
-    return tag in CHIP_FIELDS
+BAR_CELLS = 12
+SEP = ' │ '
 
 WORDS = {
     'ko': {
         'blocked': '막힘', 'left': '남음', 'allDone': '완료', 'ask': '할 일', 'next': '다음', 'eta': '예상',
         'background': '백그라운드', 'compacted': '압축', 'collapse': '접기', 'expand': '펼치기',
         'open': '열기', 'enable': '켜기', 'permission': '권한 승인 대기', 'input': '입력 대기',
-        'running': '작업 중', 'stale': '낡음', 'toolRunning': '실행 중', 'progress': '진행',
+        'running': '작업 중', 'stale': '낡음', 'toolRunning': '실행 중',
     },
     'en': {
         'blocked': 'blocked', 'left': 'left', 'allDone': 'all done', 'ask': 'your move', 'next': 'next', 'eta': 'ETA',
         'background': 'background', 'compacted': 'compacted', 'collapse': 'Collapse',
         'expand': 'Expand', 'open': 'Open', 'enable': 'Enable', 'permission': 'waiting for permission',
         'input': 'waiting for input', 'running': 'working', 'stale': 'stale', 'toolRunning': 'running',
-        'progress': 'progress',
     },
 }
 
@@ -80,13 +67,9 @@ def cell_width(text):
     return sum(0 if within(ord(c), ZERO) else 2 if within(ord(c), WIDE) else 1 for c in text)
 
 
-# 컨트롤 하나가 그리는 기호. register.tsx 의 GLYPHS 와 같은 값이다.
-GLYPHS = {'enable': '⏵', 'open': '⧉', 'collapse': '−', 'expand': '+'}
-
-
-def button_cols(glyph):
-    """터미널 버튼 한 개가 차지하는 칸: 배경을 칠한 ` glyph ` 세 칸."""
-    return cell_width(glyph) + 2
+def button_cols(label):
+    """터미널 버튼 한 개가 차지하는 칸: `[label]` 과 그 뒤 한 칸."""
+    return cell_width('[%s]' % label) + 1
 
 
 def count(value):
@@ -165,53 +148,47 @@ def clock_of(eta):
     return match.group(1) if match else None
 
 
-def step_mark(state, running):
-    if state == 'side':
-        return '◐', 'autoAccept', False
-    return running, 'suggestion', True
-
-
-def step_field(step, lang, now, running):
-    """단계 표시와 이름, 걸린 시간을 따로 낸다. 좁으면 이름만 깎이고 시간은 남는다."""
-    mark, tone, bold = step_mark(step['state'], running)
+def step_field(step, lang, now):
+    """단계 이름과 걸린 시간을 따로 낸다. 좁으면 이름만 깎이고 시간은 남는다."""
     minutes = minutes_between(step['startedAt'], now)
-    tail = '' if minutes is None else ' ' + since(minutes, lang)
-    label = ('%s %s' % (mark, step['label']), tone, bold)
-    if tail == '':
+    label = (step['label'], 'text', False)
+    if minutes is None:
         return ('current', [label])
-    return ('current', [label, (tail, tone, bold)])
+    return ('current', [label, (' ' + since(minutes, lang), 'subtle', False)])
 
 
-def session_piece(mark, word, tone, frm, now, lang):
+def session_piece(word, word_tone, tail_tone, frm, now, lang):
     minutes = minutes_between(frm, now)
-    tail = '' if minutes is None else ' ' + since(minutes, lang)
-    return ('session', [('%s %s%s' % (mark, word, tail), tone, True)])
+    parts = [(word, word_tone, False)]
+    if minutes is not None:
+        parts.append((' ' + since(minutes, lang), tail_tone, False))
+    return ('session', parts)
 
 
 def session_field(state, hud, now, lang):
     """세션의 지금 상태. 권한 대기는 엔진 다이얼로그라 관측되지 않아 상태 파일의 말을 쓴다."""
     words = WORDS[lang]
     if state is not None and state['status'] == 'waiting_permission':
-        return session_piece('⚑', words['permission'], 'warning', state['since'], now, lang)
+        return session_piece(words['permission'], 'warning', 'warning', state['since'], now, lang)
     if hud['turnAt'] is not None:
-        # 현재 단계의 ▶ 와 구분되게 ● 를 쓴다. 한 줄에 둘이 함께 선다.
-        return session_piece('●', words['running'], 'suggestion', hud['turnAt'], now, lang)
+        return session_piece(words['running'], 'text', 'subtle', hud['turnAt'], now, lang)
     frm = hud['endedAt'] or hud['startedAt'] or (
         state['since'] if state is not None and state['status'] == 'idle' else None)
     if frm is None:
         return None
-    return session_piece('❯', words['input'], 'merged', frm, now, lang)
+    return session_piece(words['input'], 'warning', 'warning', frm, now, lang)
 
 
 def tool_field(hud, now, lang):
     if hud['tool'] is None:
         return None
     if hud['running'] > 0:
-        return ('tool', [('⚙ %s %s' % (hud['tool'], WORDS[lang]['toolRunning']), 'ide', True)])
+        return ('tool', [('%s %s' % (hud['tool'], WORDS[lang]['toolRunning']), 'text', False)])
     seconds = seconds_between(hud['toolAt'], now)
     if seconds is None:
         return None
-    return ('tool', [('⚙ %s %s' % (hud['tool'], tool_ago(seconds, lang)), 'subtle', False)])
+    return ('tool', [(hud['tool'], 'text', False),
+                     (' ' + tool_ago(seconds, lang), 'subtle', False)])
 
 
 def compacted_field(state, hud, lang):
@@ -219,7 +196,7 @@ def compacted_field(state, hud, lang):
     compactions = max(hud['compactions'], 0 if state is None else state['compactions'])
     if compactions == 0:
         return None
-    return ('compacted', [('⇊ %s %d' % (WORDS[lang]['compacted'], compactions), 'remember', False)])
+    return ('compacted', [('%s %d' % (WORDS[lang]['compacted'], compactions), 'subtle', False)])
 
 
 def hud_fields(state, hud, now, lang, compacted):
@@ -238,13 +215,9 @@ def hud_fields(state, hud, now, lang, compacted):
     return fields
 
 
-def mark_field():
-    return ('name', [(STATUS_MARK, 'claude', True)])
-
-
 def band_fields(state, hud, now):
     lang = 'ko' if state is None else state['lang']
-    return (([mark_field()] if state is None else band_run(state, hud, now))
+    return (([] if state is None else band_run(state, hud, now))
             + hud_fields(state, hud, now, lang, False))
 
 
@@ -259,28 +232,28 @@ def busy_now(state, hud):
 
 def band_run(state, hud, now):
     words = WORDS[state['lang']]
-    fields = [mark_field()]
+    fields = []
     if state['total'] > 0:
-        fields.append(('bar', bar_parts(state['done'], state['total']) + [
-            (' ', 'plain', False),
-            ('%d/%d' % (state['done'], state['total']), 'success', True)]))
+        fields.append(('bar', [
+            ('%d/%d' % (state['done'], state['total']), 'text', True),
+            (' ', 'text', False)] + bar_parts(state['done'], state['total'])))
     if state['current'] is not None:
-        fields.append(step_field(state['current'], state['lang'], now, '▶'))
+        fields.append(step_field(state['current'], state['lang'], now))
     if state['next'] is not None:
-        fields.append(('next', [('› %s %s' % (words['next'], state['next']['label']), 'inactive', False)]))
+        fields.append(('next', [('%s %s' % (words['next'], state['next']['label']), 'subtle', False)]))
     eta = clock_of(state['eta'])
     if eta is not None:
-        fields.append(('etaBand', [('◷ %s %s' % (words['eta'], eta), 'planMode', False)]))
+        fields.append(('etaBand', [('%s %s' % (words['eta'], eta), 'subtle', False)]))
     behind = minutes_between(state['updatedAt'], now)
     if behind is not None:
         piece = update_piece(behind, state['lang'], busy_now(state, hud))
         fields.append(('agoQuiet' if piece[1] == 'subtle' else 'ago', [piece]))
     if state['blocked'] > 0:
-        fields.append(('stuck', [('✕ %s %d' % (words['blocked'], state['blocked']), 'error', True)]))
+        fields.append(('stuck', [('%s %d' % (words['blocked'], state['blocked']), 'error', False)]))
     if state['left'] > 0:
-        fields.append(('leftCount', [('☐ %s %d' % (words['left'], state['left']), 'text', False)]))
+        fields.append(('leftCount', [('%s %d' % (words['left'], state['left']), 'subtle', False)]))
     if state['allDone']:
-        fields.append(('allDone', [('✓ %s' % words['allDone'], 'success', True)]))
+        fields.append(('allDone', [(words['allDone'], 'text', False)]))
     return fields
 
 
@@ -290,10 +263,9 @@ def band_alert_fields(state):
     if state['stuck'] is not None:
         stuck = state['stuck']
         note = stuck['label'] if stuck['sub'] == '' else '%s (%s)' % (stuck['label'], stuck['sub'])
-        fields.append(('blocked', [('✕ %s: ' % words['blocked'], 'error', True), (note, 'error', True)]))
+        fields.append(('blocked', [('└ %s: %s' % (words['blocked'], note), 'error', False)]))
         if stuck['state'] == 'blocked' and stuck['ask'] != '':
-            fields.append(('ask', [('✎ %s: ' % words['ask'], 'warning', True),
-                                   (stuck['ask'], 'text', False)]))
+            fields.append(('ask', [('%s: %s' % (words['ask'], stuck['ask']), 'warning', False)]))
     return fields
 
 
@@ -301,9 +273,9 @@ def bar_parts(done, total):
     cells = max(0, min(BAR_CELLS, int(math.floor(done / total * BAR_CELLS + 0.5))))
     parts = []
     if cells > 0:
-        parts.append(('▓' * cells, 'success', False))
+        parts.append(('━' * cells, 'text', False))
     if cells < BAR_CELLS:
-        parts.append(('░' * (BAR_CELLS - cells), 'subtle', False))
+        parts.append(('━' * (BAR_CELLS - cells), 'subtle', False))
     return parts
 
 
@@ -316,11 +288,11 @@ def heading_parts(state):
     body = title_after_key(state['title'], key)
     if body is None:
         if state['title'] == '':
-            return [(key, 'permission', True) + href]
-        return [(key, 'permission', True) + href, (' ' + state['title'], 'text', False)]
+            return [(key, 'text', False) + href]
+        return [(key, 'text', False) + href, (' ' + state['title'], 'text', False)]
     if body == '':
-        return [(key, 'permission', True) + href]
-    return [(key, 'permission', True) + href, (body, 'text', False)]
+        return [(key, 'text', False) + href]
+    return [(key, 'text', False) + href, (body, 'text', False)]
 
 
 def title_after_key(title, key):
@@ -336,7 +308,7 @@ def title_after_key(title, key):
 
 def status_fields(state, hud, now):
     lang = 'ko' if state is None else state['lang']
-    return (([mark_field()] if state is None else status_run(state, hud, now))
+    return (([] if state is None else status_run(state, hud, now))
             + hud_fields(state, hud, now, lang, True))
 
 
@@ -344,41 +316,34 @@ def status_run(state, hud, now):
     words = WORDS[state['lang']]
     fields = []
     if state['total'] > 0:
-        # 표지는 count 필드의 첫 조각이다. 그래서 표지와 개수 사이에 구분점이 서지 않고,
-        # 막대 조각이 버려져도 표지는 남는다.
         fields.append(('count', [
-            (STATUS_MARK + ' ', 'claude', True),
-            ('✓ %d/%d' % (state['done'], state['total']), 'success', True),
-            (' ', 'plain', False)] + bar_parts(state['done'], state['total'])))
-    else:
-        fields.append(mark_field())
+            ('%d/%d' % (state['done'], state['total']), 'text', True),
+            (' ', 'text', False)] + bar_parts(state['done'], state['total'])))
     heading = heading_parts(state)
     if heading:
         fields.append(('title', heading))
     if state['current'] is not None:
-        fields.append(step_field(state['current'], state['lang'], now, '▶'))
+        fields.append(step_field(state['current'], state['lang'], now))
     if state['pr'] is not None:
-        # 아이콘은 링크 밖 조각이다. 밑줄이 아이콘과 그 뒤 공백까지 걸치지 않는다.
-        fields.append(('pr', [('⎇ ', 'permission', False),
-                              (state['pr']['text'], 'permission', False, state['pr']['href'])]))
+        fields.append(('pr', [(state['pr']['text'], 'text', False, state['pr']['href'])]))
     if state['next'] is not None:
-        fields.append(('next', [('› %s %s' % (words['next'], state['next']['label']), 'inactive', False)]))
+        fields.append(('next', [('%s %s' % (words['next'], state['next']['label']), 'subtle', False)]))
     eta = clock_of(state['eta'])
     if eta is not None:
-        fields.append(('eta', [('◷ %s %s' % (words['eta'], eta), 'planMode', False)]))
+        fields.append(('eta', [('%s %s' % (words['eta'], eta), 'subtle', False)]))
     behind = minutes_between(state['updatedAt'], now)
     if behind is not None:
         fields.append(('ago', [update_piece(behind, state['lang'], busy_now(state, hud))]))
     if state['blocked'] > 0:
-        parts = [('✕ %s %d' % (words['blocked'], state['blocked']), 'error', True)]
+        parts = [('%s %d' % (words['blocked'], state['blocked']), 'error', False)]
         if state['stuck'] is not None:
-            parts.append((': %s' % state['stuck']['label'], 'error', True))
+            parts.append((': %s' % state['stuck']['label'], 'error', False))
         fields.append(('blocked', parts))
     if state['left'] > 0:
-        fields.append(('left', [('☐ %s %d' % (words['left'], state['left']), 'text', False)]))
+        fields.append(('left', [('%s %d' % (words['left'], state['left']), 'subtle', False)]))
     if state['background'] > 0:
         fields.append(('background',
-                       [('⇶ %s %d' % (words['background'], state['background']), 'ide', False)]))
+                       [('%s %d' % (words['background'], state['background']), 'subtle', False)]))
     return fields
 
 
@@ -386,29 +351,22 @@ def update_piece(minutes, lang, busy):
     """작업 중이 아닌 세션은 상태 파일이 아무리 낡아도 경고를 내지 않는다."""
     body = ago(minutes, lang)
     if busy and minutes > 30:
-        return '⊘ %s %s' % (WORDS[lang]['stale'], body), 'error', False
+        return (WORDS[lang]['stale'] + ' ' + body, 'error', False)
     if busy and minutes > 10:
-        return '⚠ ' + body, 'warning', False
-    return '↻ ' + body, 'subtle', False
+        return (body, 'warning', False)
+    return (body, 'subtle', False)
 
 
 def field_width(field):
     return sum(cell_width(part[0]) for part in field[1])
 
 
-def gap_of(left, right):
-    """필드 사이의 틈. 칩이 끼면 칩의 여백이 구분점을 대신한다."""
-    return ' ' if is_chip(left[0]) or is_chip(right[0]) else SEP
-
-
 def line_width(fields):
     cells = 0
     for index, field in enumerate(fields):
         cells += field_width(field)
-        if is_chip(field[0]):
-            cells += CHIP_PAD * 2
         if index > 0:
-            cells += cell_width(gap_of(fields[index - 1], field))
+            cells += cell_width(SEP)
     return cells
 
 
@@ -474,7 +432,7 @@ def fit(fields, max_cols):
         field = next((f for f in fields if f[0] == tag), None)
         if field is None:
             return
-        kept = [part for part in field[1] if not re.fullmatch(r'[▓░]+', part[0])]
+        kept = [part for part in field[1] if not re.fullmatch(r'━+', part[0])]
         field[1][:] = [part for at, part in enumerate(kept)
                        if at < len(kept) - 1 or part[0].strip() != '']
 
@@ -506,35 +464,13 @@ def fit(fields, max_cols):
     return [f for f in fields if f[1]]
 
 
-def cell_backing(tone):
-    """아이콘 칸의 바탕 키. subtle 은 inverseText 가 안 읽혀 inactive 로, plain 은 text 로 쓴다."""
-    return 'inactive' if tone == 'subtle' else 'text' if tone == 'plain' else tone
-
-
-def leading_glyph(text):
-    points = list(text)
-    return points[0] + points[1] if len(points) > 1 and points[1] == '\ufe0f' else points[0]
-
-
 def flatten(fields):
-    """필드들을 그리는 조각으로 편다. 칩 필드는 기호를 제 칸에 홀로 세우고 글자를 그 뒤에 붙인다."""
+    """필드들을 그리는 조각으로 편다. 필드 사이에는 조용한 구분점이 선다."""
     parts = []
     for index, field in enumerate(fields):
-        chip = is_chip(field[0])
         if index > 0:
-            parts.append((gap_of(fields[index - 1], field), 'subtle', False))
-        if not chip:
-            parts.extend(field[1])
-            continue
-        first = field[1][0]
-        glyph = leading_glyph(first[0])
-        rest = first[0][len(glyph):]
-        parts.append((' ' * CHIP_PAD + glyph + ' ' * CHIP_PAD, first[1], True, None, True,
-                      cell_backing(first[1])))
-        if rest:
-            parts.append((rest, first[1], first[2], href_of(first), True))
-        for part in field[1][1:]:
-            parts.append((part[0], part[1], part[2], href_of(part), True))
+            parts.append((SEP, 'subtle', False))
+        parts.extend(field[1])
     return parts
 
 
@@ -551,10 +487,10 @@ def status_line(state, now, max_cols, hud=None):
 
 
 def folded_segments(state, hud, now):
-    """접힌 줄: 표지와 세션 상태 한 조각만."""
+    """접힌 줄: 세션 상태 한 조각만."""
     lang = 'ko' if state is None else state['lang']
     session = session_field(state, hud, now, lang)
-    return flatten([mark_field()] if session is None else [mark_field(), session])
+    return [] if session is None else flatten([session])
 
 
 def segments_text(parts):
@@ -563,12 +499,6 @@ def segments_text(parts):
 
 def format_line(state, now, max_cols, hud=None):
     return segments_text(status_line(state, now, max_cols, hud))
-
-
-def divider_line(label, cells):
-    """`── <낱말> ` 뒤를 `─` 로 채워 `cells` 칸을 만든다."""
-    head = '── %s ' % label
-    return [(head + '─' * max(0, cells - cell_width(head)), 'subtle', False)]
 
 
 def read_steps(data):
@@ -680,16 +610,11 @@ def normalize(raw, data=None):
 
 # Claude Code 다크 테마가 테마 키에 배정한 색에 맞춘 근사치다. 정확한 값은 그 테마가 정한다.
 TONES = {
-    'claude': '#d97757', 'permission': '#9db4ff', 'text': '#d8d8dc', 'success': '#5fd38d',
-    'subtle': '#7c7d86', 'planMode': '#9d8cff', 'warning': '#f2c94c', 'error': '#ff6b6b',
-    'suggestion': '#6cc7e8', 'inactive': '#8b8d98', 'autoAccept': '#ff8ac6', 'merged': '#b39dff',
-    'ide': '#6ca9e8', 'remember': '#e8a0ff', 'plain': '#d8d8dc',
+    'text': '#d8d8dc', 'subtle': '#7c7d86', 'error': '#ff6b6b', 'warning': '#f2c94c',
 }
 
 # 엔진이 그리는 부분(대화 영역·입력칸·힌트)의 색. deadhd 의 테마 키와는 무관하다.
 TEXT, DIM, EDGE, PERMISSION = '#d8d8dc', '#7a7b82', '#3a3b44', '#e06c75'
-# inverseText: 채운 배경 위의 글자색. 터미널 바탕색과 같다.
-INVERSE = '#101012'
 
 # 페이지가 스스로 알려 주는 그림 크기와, 터미널 블록을 넘는 줄의 최대 칸 수(CSS px).
 SIZE_MARK = 'deadhd-mods-size:'
@@ -720,24 +645,14 @@ def href_of(part):
     return part[3] if len(part) > 3 else None
 
 
-def background_of(part):
-    """조각이 서는 칸의 바탕 키. 칩의 기호 칸에만 있다."""
-    return part[5] if len(part) > 5 else None
-
-
 def span_of(part):
-    backing = background_of(part)
-    if backing is not None:
-        return '<span style="background:%s;color:%s;font-weight:700">%s</span>' % (
-            TONES[backing], INVERSE, esc(part[0]))
-
     return '<span style="color:%s%s%s">%s</span>' % (
         TONES[part[1]], ';font-weight:700' if part[2] else '',
         ';text-decoration:underline' if href_of(part) else '', esc(part[0]))
 
 
 def spans(parts, tail=''):
-    """조각들을 HTML 로. 칩의 기호 칸만 tone 바탕에 inverseText 글자로 칠한다. 버튼 앞 한 칸은 칩 밖에 둔다."""
+    """조각들을 HTML 로. 버튼 앞 한 칸은 줄 밖에 둔다."""
     out = [span_of(part) for part in parts]
     if tail:
         out.append('<span>%s</span>' % esc(tail))
@@ -755,11 +670,9 @@ def plain(content, cls=''):
 
 
 def control_row(parts, controls):
-    """밴드·상태줄 한 줄: 조각들 끝에 배경을 칠한 기호 버튼을 붙인다."""
-    drawn = ''.join('<span class="btn%s"> %s </span>' % (' primary' if primary else '', esc(glyph))
-                    for glyph, primary in controls)
-    text = ''.join(part[0] for part in parts) + ' ' + ' '.join(' %s ' % glyph
-                                                              for glyph, _ in controls)
+    """밴드·상태줄 한 줄: 조각들 끝에 굵은 괄호 버튼을 붙인다."""
+    drawn = ''.join('<span class="btn">[%s] </span>' % esc(label) for label in controls)
+    text = ''.join(part[0] for part in parts) + ' ' + ''.join('[%s] ' % label for label in controls)
     return Line('<div class="row">%s%s</div>' % (spans(parts, ' '), drawn), text)
 
 
@@ -798,8 +711,7 @@ body { background: #0d0d0d; }
 .dim { color: %s; }
 .rule { color: %s; }
 .cursor { background: %s; }
-.btn { background: %s; color: %s; font-weight: 700; }
-.btn.primary { background: %s; color: %s; }
+.btn { color: %s; font-weight: 700; }
 </style>
 <script>window.addEventListener('load', function () {
   var r = document.querySelector('.page').getBoundingClientRect();
@@ -811,7 +723,7 @@ body { background: #0d0d0d; }
 });</script>
 </head><body><div class="page">%s</div></body></html>
 """ % (lang, GAP, PAD, PAGE_W, FONT, LINE, TEXT, DIM, EDGE, TEXT,
-       TONES['subtle'], TEXT, TONES['claude'], INVERSE, SIZE_MARK, caps)
+       TONES['text'], SIZE_MARK, caps)
 
 
 def cell_page():
@@ -944,36 +856,28 @@ HUD = {'startedAt': '2026-10-09T15:34:53+09:00', 'turnAt': '2026-10-09T15:34:53+
 # 상태 파일 없이 지켜본 압축까지 있는 세션. 그 횟수는 상태 파일과 무관하게 나온다.
 WATCHED = dict(HUD, compactions=1)
 
-def chip_piece(text):
-    """칩 하나가 그리는 글자. 기호는 앞뒤 한 칸 여백을 두고 홀로 서고, 글자는 한 칸 띄워 그 뒤에 붙는다."""
-    return ' ' * CHIP_PAD + text[0] + ' ' * CHIP_PAD + text[1:]
-
-
-BAND_EXPECT = ('◆ · ▓▓▓░░░ 3/6' + ' ' + chip_piece('▶ 실제 화면 확인 4분째') + ' '
-               + chip_piece('› 다음 정리') + ' ' + chip_piece('◷ 예상 16:20') + ' '
-               + chip_piece('↻ 2분 전') + ' ' + chip_piece('✕ 막힘 1') + ' ' + chip_piece('☐ 남음 2'))
-ALERT_EXPECT = chip_piece('✕ 막힘: 배포 검증 (권한 대기)')
-CUT_EXPECT = '◆ · ▓▓▓░░░ 3/6' + ' ' + chip_piece('✕ 막힘 1')
+BAND_EXPECT = ('3/6 ' + '━' * BAR_CELLS + SEP + '실제 화면 확인 4분째' + SEP + '다음 정리'
+               + SEP + '예상 16:20' + SEP + '2분 전' + SEP + '막힘 1' + SEP + '남음 2')
+ALERT_EXPECT = '└ 막힘: 배포 검증 (권한 대기)'
+CUT_EXPECT = '3/6 ' + '━' * BAR_CELLS + SEP + '막힘 1'
 CUT_COLS = 31
-FOLDED_EXPECT = '◆' + ' ' + chip_piece('⚑ 권한 승인 대기 4분째')
-HUD_ONLY = '◆' + ' ' + chip_piece('● 작업 중 4분째') + ' ' + chip_piece('⚙ Bash 12초 전')
+FOLDED_EXPECT = '권한 승인 대기 4분째'
+HUD_ONLY = '작업 중 4분째' + SEP + 'Bash 12초 전'
 # 상태 파일 없는 상태줄. 지켜본 압축 횟수는 여기서도 나온다.
-HUD_STRIP = ('◆' + ' ' + chip_piece('⇊ 압축 1') + ' ' + chip_piece('● 작업 중 4분째') + ' '
-             + chip_piece('⚙ Bash 12초 전'))
+HUD_STRIP = '압축 1' + SEP + '작업 중 4분째' + SEP + 'Bash 12초 전'
 LONG_LABEL = '아주 긴 단계 이름이 여기에 들어 있다'
-LONG_ROW = ('◆ ✓ 3/6 ▓▓▓░░░ · CAS-1161 콘솔 dev 회귀 3회차' + ' '
-            + chip_piece('▶ 실제 화면 확인 4분째') + ' ' + chip_piece('⎇ app-api#512') + ' '
-            + chip_piece('› 다음 정리') + ' ' + chip_piece('◷ 예상 16:20') + ' '
-            + chip_piece('↻ 2분 전') + ' ' + chip_piece('✕ 막힘 1: 배포 검증') + ' '
-            + chip_piece('☐ 남음 2') + ' ' + chip_piece('⇶ 백그라운드 2') + ' '
-            + chip_piece('⇊ 압축 1'))
-LONG_ROW_HUD = (LONG_ROW + ' ' + chip_piece('● 작업 중 4분째') + ' ' + chip_piece('⚙ Bash 12초 전'))
+LONG_ROW = ('3/6 ' + '━' * BAR_CELLS + SEP + 'CAS-1161 콘솔 dev 회귀 3회차'
+            + SEP + '실제 화면 확인 4분째' + SEP + 'app-api#512'
+            + SEP + '다음 정리' + SEP + '예상 16:20'
+            + SEP + '2분 전' + SEP + '막힘 1: 배포 검증'
+            + SEP + '남음 2' + SEP + '백그라운드 2' + SEP + '압축 1')
+LONG_ROW_HUD = (LONG_ROW + SEP + '작업 중 4분째' + SEP + 'Bash 12초 전')
 # 위 기대 줄들은 테스트에서 조각을 이어 붙여 만들므로, 테스트 파일에는 조각으로 있는지 본다.
-TEST_FRAGMENTS = ('▶ 실제 화면 확인 4분째', '› 다음 정리', '◷ 예상 16:20', '↻ 2분 전',
-                  '✕ 막힘 1: 배포 검증', '✕ 막힘: 배포 검증 (권한 대기)', '할 일: 권한을 승인해 주세요',
-                  '☐ 남음 2', '⇶ 백그라운드 2', '⇊ 압축 1', '⎇ app-api#512',
-                  'CAS-1161 콘솔 dev 회귀 3회차', '● 작업 중 4분째', 'Bash 실행 중',
-                  'Bash 12초 전', '⇊ 압축 2')
+TEST_FRAGMENTS = ('실제 화면 확인 4분째', '다음 정리', '예상 16:20', '2분 전',
+                  '막힘 1: 배포 검증', '└ 막힘: 배포 검증 (권한 대기)', '할 일: 권한을 승인해 주세요',
+                  '남음 2', '백그라운드 2', '압축 1', 'app-api#512',
+                  'CAS-1161 콘솔 dev 회귀 3회차', '작업 중 4분째', 'Bash 실행 중',
+                  'Bash 12초 전', '압축 2')
 
 
 def check_lines():
@@ -1035,9 +939,9 @@ def main(argv):
             'foldedCap': '접힌 밴드: /deadhd-band 로 접었을 때',
             'statusCap': '상태줄: 입력칸 아래, 엔진 힌트 다음 줄',
             'hudCap': '세션 HUD(상태줄): /deadhd 를 실행하기 전. 세션 상태와 마지막 도구, 지켜본 압축 '
-                      '횟수가 보이고, 열 페이지가 없어 ⧉ 대신 ⏵ 버튼이 있다.',
+                      '횟수가 보이고, 열 페이지가 없어 [열기] 대신 [켜기] 버튼이 있다.',
             'hudBandCap': '세션 HUD(밴드): /deadhd 를 실행하기 전. 세션 상태와 마지막 도구가 보이고 '
-                          '열 페이지가 없어 ⧉ 대신 ⏵ 버튼이 있다.',
+                          '열 페이지가 없어 [열기] 대신 [켜기] 버튼이 있다.',
         },
         'en': {
             'call': 'Bash(python3 -m unittest skills/deadhd/test_render.py)',
@@ -1048,9 +952,9 @@ def main(argv):
             'foldedCap': 'Folded band: after /deadhd-band',
             'statusCap': 'Status line: under the input, on the row after the engine hint',
             'hudCap': 'Session HUD (status line): before /deadhd runs. The session state, the last '
-                      'tool and the compactions it watched, with no page yet, so ⏵ stands where ⧉ does.',
+                      'tool and the compactions it watched, with no page yet, so [Enable] stands where [Open] does.',
             'hudBandCap': 'Session HUD (band): before /deadhd runs. The session state and the last '
-                          'tool, with no page yet, so ⏵ stands where ⧉ does.',
+                          'tool, with no page yet, so [Enable] stands where [Open] does.',
         },
     }[lang]
 
@@ -1117,10 +1021,10 @@ def main(argv):
             global TERM_COLS
             TERM_COLS = cols
             # register.tsx 처럼 버튼이 차지하는 칸을 줄의 예산에서 뺀다. 상태 파일이 없는
-            # 세션에는 열 페이지가 없어 ⧉ 자리에 ⏵ 버튼을 그리니 그 칸도 뺀다.
-            opening = 1 + button_cols(GLYPHS['open'])
-            enabling = 1 + button_cols(GLYPHS['enable'])
-            toggle = 1 + button_cols(GLYPHS['collapse'])
+            # 세션에는 열 페이지가 없어 [열기] 자리에 [켜기] 버튼을 그리니 그 칸도 뺀다.
+            opening = 1 + button_cols(words['open'])
+            enabling = 1 + button_cols(words['enable'])
+            toggle = 1 + button_cols(words['collapse'])
             band_room = cols - opening - toggle
             status_room = cols - opening - toggle
             only_room = cols - enabling - toggle
@@ -1134,23 +1038,22 @@ def main(argv):
             return {
                 'band': [
                     (talk['foldedCap'], terminal(talk_lines + [
-                        control_row(folded, [(GLYPHS['open'], True), (GLYPHS['expand'], False)]),
+                        control_row(folded, [words['open'], words['expand']]),
                     ] + under_input)),
                     (talk['bandCap'], terminal(talk_lines + [
-                        control_row(band, [(GLYPHS['open'], True), (GLYPHS['collapse'], False)]),
+                        control_row(band, [words['open'], words['collapse']]),
                         row(alerts),
                     ] + under_input)),
                     (talk['hudBandCap'], terminal(talk_lines + [
-                        control_row(band_only, [(GLYPHS['enable'], True), (GLYPHS['collapse'], False)]),
+                        control_row(band_only, [words['enable'], words['collapse']]),
                     ] + under_input)),
                 ],
                 'statusline': [
                     (talk['statusCap'], terminal(talk_lines + under_input + [
-                        row(divider_line(words['progress'], TERM_COLS)),
-                        control_row(status, [(GLYPHS['open'], True), (GLYPHS['collapse'], False)]),
+                        control_row(status, [words['open'], words['collapse']]),
                     ])),
                     (talk['hudCap'], terminal(talk_lines + under_input + [
-                        control_row(only, [(GLYPHS['enable'], True), (GLYPHS['collapse'], False)]),
+                        control_row(only, [words['enable'], words['collapse']]),
                     ])),
                 ],
             }

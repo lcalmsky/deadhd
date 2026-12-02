@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """render.py 의 렌더 결과와 입력 검증을 확인한다."""
 import base64
+import hashlib
 import json
 import os
 import pathlib
@@ -572,6 +573,7 @@ function makeDocument(raw) {
   const queries = new Map();
   const doc = {
     createElement: function (t) { return new El(t); },
+    createElementNS: function (ns, t) { return new El(t); },
     createTextNode: function (t) { return textNode(t); },
     createDocumentFragment: function () { return new El('#fragment'); },
     addEventListener: function (type, fn) { (doc._on || (doc._on = {}))[type] = fn; },
@@ -1349,7 +1351,7 @@ class TemplateDomStateTest(unittest.TestCase):
         result = self.render_dom(items, {'edges': [['a', 'b']]})
         self.assertEqual(len(self.find(result, 'edge')), 2)
 
-    def test_edge_flow_only_on_done_edges(self):
+    def test_edges_draw_without_flow_decoration(self):
         items = [
             mini_item('a', 'done', lane=0),
             mini_item('b', 'done', lane=0),
@@ -1359,7 +1361,7 @@ class TemplateDomStateTest(unittest.TestCase):
         extra = {'edges': [['a', 'b'], ['b', 'c'], ['c', 'd']]}
         result = self.render_dom(items, extra)
         self.assertEqual(len(self.find(result, 'edge')), 3)
-        self.assertEqual(len(self.find(result, 'edge-flow')), 1)
+        self.assertEqual(len(self.find(result, 'edge-flow')), 0)
 
     def test_single_lane_gets_band_without_label(self):
         result = self.render_dom([mini_item('a', 'done'), mini_item('b', 'now')])
@@ -1444,13 +1446,13 @@ class TemplateDomStateTest(unittest.TestCase):
                 result = self.render_dom(items, flow_width=width)
                 self.assertEqual(self.by_id(result, 'a')['style']['width'], expected)
 
-    def test_now_node_has_orbit(self):
+    def test_now_node_has_no_orbit_decoration(self):
         result = self.render_dom([mini_item('a', 'now')])
         fnode = self.by_id(result, 'a')
         circle = next(k for k in fnode['kids'] if 'node' in (k.get('cls') or '').split())
         self.assertEqual(
             [k.get('cls') for k in circle.get('kids', []) if 'orbit' in (k.get('cls') or '').split()],
-            ['orbit'],
+            [],
         )
 
     def test_english_labels(self):
@@ -2254,6 +2256,19 @@ class TemplateCompactTest(unittest.TestCase):
             with self.subTest(view=view):
                 self.assertIn(marker, self.compact(data, view))
 
+    def test_each_view_draws_status_icons_from_the_sprite(self):
+        data = {'title': 'T', 'items': [
+            mini_item('a', 'done'),
+            mini_item('b', 'now', estimate=30),
+            mini_item('c', 'left', estimate=15),
+            mini_item('d', 'side', estimate=60),
+        ]}
+        for view in ('a', 'b', 'c'):
+            with self.subTest(view=view):
+                drawn = self.compact(data, view)
+                self.assertIn('<use href="#st-', drawn)
+                self.assertNotIn('class="cx-dot', drawn)
+
     def test_compact_card_shows_the_ask_of_a_blocked_step(self):
         stuck = {'id': 'a', 'label': 'L', 'state': 'blocked', 'body': '권한이 없다'}
         drawn = self.compact({'title': 'T', 'items': [dict(stuck, ask='권한을 승인해 주세요')]}, 'a')
@@ -2287,28 +2302,35 @@ class TemplateThemeTest(unittest.TestCase):
         with open(THEMES_CSS, encoding='utf-8') as f:
             self.tpl = f.read()
 
-    def block(self, theme):
-        m = re.search(r':root\[data-theme="%s"\]\s*\{(.*?)\}' % theme, self.tpl, re.S)
-        self.assertIsNotNone(m, ':root[data-theme="%s"] 블록을 찾지 못했다' % theme)
-        return m.group(1)
-
     def test_extra_theme_blocks_exist_once(self):
         for theme in EXTRA_THEMES:
+            selector = ':root[data-theme="%s"]' % theme
             with self.subTest(theme=theme):
-                self.assertEqual(self.tpl.count(':root[data-theme="%s"]' % theme), 1)
+                own = [rule for rule in css_rules(self.tpl)
+                       if not rule[2] and selector_members(rule[0]) == [selector]]
+                shared = [rule for rule in css_rules(self.tpl)
+                          if not rule[2] and len(selector_members(rule[0])) > 1
+                          and selector in selector_members(rule[0])]
+                self.assertEqual(len(own), 1)
+                self.assertEqual(len(shared), 1)
 
-    def test_theme_blocks_come_after_dark_blocks(self):
-        last_dark = self.tpl.index(':root[data-theme="dark"]')
+    def test_theme_blocks_come_after_the_shared_panel_block(self):
+        rules = css_rules(self.tpl)
+        shared_at = next(i for i, (selector_list, _, nested) in enumerate(rules)
+                         if not nested and ':root[data-theme="dark"]' in selector_members(selector_list))
         for theme in EXTRA_THEMES:
+            selector = ':root[data-theme="%s"]' % theme
+            own_at = next(i for i, (selector_list, _, nested) in enumerate(rules)
+                          if not nested and selector_members(selector_list) == [selector])
             with self.subTest(theme=theme):
-                self.assertGreater(self.tpl.index(':root[data-theme="%s"]' % theme), last_dark)
+                self.assertGreater(own_at, shared_at)
 
-    def test_theme_blocks_define_every_token(self):
+    def test_theme_blocks_carry_the_shared_tokens(self):
         for theme in EXTRA_THEMES:
-            body = self.block(theme)
+            tokens = theme_tokens(self.tpl, ':root[data-theme="%s"]' % theme)
             for token in THEME_TOKENS:
                 with self.subTest(theme=theme, token=token):
-                    self.assertIn(token + ':', body)
+                    self.assertIn(token, tokens)
 
     def test_css_rules_do_not_hardcode_state_colors(self):
         body = re.sub(r':root[^{]*\{[^}]*\}', '', self.tpl)
@@ -2335,10 +2357,18 @@ class TemplateThemeTest(unittest.TestCase):
         self.assertIn('repeating-linear-gradient', rule.group(1))
         self.assertIn('var(--bd-stall)', rule.group(1))
 
-    def test_ink_overrides_and_tally_classes_exist(self):
+    def test_named_theme_decoration_selectors_are_gone(self):
+        for path in (TEMPLATE, HUB_TEMPLATE):
+            with open(path, encoding='utf-8') as f:
+                text = f.read()
+            # OS 다크 블록의 `:not([data-theme="..."])` 는 테마 장식이 아니라 제외 조건이다.
+            stripped = re.sub(r':not\(\[data-theme="[^"]+"\]\)', '', text)
+            with self.subTest(path=os.path.basename(path)):
+                for theme in EXTRA_THEMES:
+                    self.assertNotIn('[data-theme="%s"]' % theme, stripped)
+                self.assertNotIn('text-shadow', text)
         with open(TEMPLATE, encoding='utf-8') as f:
             tpl = f.read()
-        self.assertIn('[data-theme="ink"] .fnode.blocked .node {', tpl)
         self.assertIn('.tally i.done { background: var(--done); }', tpl)
         self.assertIn('dot.className = k;', tpl)
         self.assertNotIn('dot.style.background', tpl)
@@ -2373,6 +2403,87 @@ def merge_tokens(*layers):
     return merged
 
 
+def css_rules(text):
+    """CSS 를 (선택자 목록, 본문, @media·@supports 안쪽 여부) 로 나눈다."""
+    text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+    rules, stack, start = [], [], 0
+    for m in re.finditer(r'[{}]', text):
+        chunk, start = text[start:m.start()], m.end()
+        if m.group() == '{':
+            stack.append(chunk.strip())
+            continue
+        selector = stack.pop() if stack else ''
+        if selector:
+            rules.append((selector, chunk, bool(stack)))
+    return rules
+
+
+def selector_members(selector_list):
+    return [s.strip() for s in selector_list.split(',')]
+
+
+def theme_tokens(css, selector):
+    """그 테마에 실제로 적용되는 토큰: 항상 걸리는 :root 규칙과 선택자 목록에 테마가 든 규칙을 합친다."""
+    merged = {}
+    for selector_list, body, nested in css_rules(css):
+        if nested or selector_list.startswith('@'):
+            continue
+        members = selector_members(selector_list)
+        if selector in members or ':root' in members:
+            merged.update(block_vars(body))
+    return merged
+
+
+def css_rules_in_context(text):
+    """CSS 를 (선택자, 본문, 감싼 @규칙 목록) 순서대로 나눈다."""
+    text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+    rules, stack, start = [], [], 0
+    for m in re.finditer(r'[{}]', text):
+        chunk, start = text[start:m.start()], m.end()
+        prelude = chunk.strip()
+        if m.group() == '{':
+            stack.append(prelude)
+            continue
+        if not stack:
+            continue
+        inner = stack.pop()
+        if inner.startswith('@'):
+            continue
+        rules.append((inner, chunk, [s for s in stack if s.startswith('@')]))
+    return rules
+
+
+def selector_matches_root(rule_selector, theme_selector):
+    """`:root` 계열 선택자가 data-theme 값과 맞는지 본다."""
+    m = re.search(r'\[data-theme="([^"]+)"\]', theme_selector)
+    theme = m.group(1) if m else None
+    if theme is not None and re.search(r':not\(\[data-theme\]\)', rule_selector):
+        return False
+    for negated in re.findall(r':not\(\[data-theme="([^"]+)"\]\)', rule_selector):
+        if theme == negated:
+            return False
+    bare = re.sub(r':not\(\[data-theme="[^"]+"\]\)', '', rule_selector)
+    bare = re.sub(r':not\(\[data-theme\]\)', '', bare)
+    positive = re.search(r'\[data-theme="([^"]+)"\]', bare)
+    if positive:
+        return theme == positive.group(1)
+    return True
+
+
+def theme_tokens_os(css, selector, os_dark=False):
+    """OS 다크일 때 prefers-color-scheme: dark 블록까지 합쳐 그 테마에 걸리는 토큰을 낸다."""
+    merged = {}
+    for selector_list, body, contexts in css_rules_in_context(css):
+        if any(not c.startswith('@media') for c in contexts):
+            continue
+        if contexts and (not os_dark or
+                         not all('prefers-color-scheme: dark' in c for c in contexts)):
+            continue
+        if any(selector_matches_root(s, selector) for s in selector_members(selector_list)):
+            merged.update(block_vars(body))
+    return merged
+
+
 class ThemeContrastTest(unittest.TestCase):
     """보조 글자색이 실제로 보이는 바탕(유리 판 토큰이 덮은 system 포함) 위에서 기준을 넘는지 확인한다."""
 
@@ -2383,7 +2494,7 @@ class ThemeContrastTest(unittest.TestCase):
         glass = css[css.index('유리 판 토큰'):]
         glass_light = block_vars(re.search(r':root \{(.*?)\}', glass, re.S).group(1))
         media = re.search(
-            r'@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{(.*?)\}',
+            r'@media \(prefers-color-scheme: dark\) \{\s*:root:where\(:not\(\[data-theme="light"\]\)[^{]*\{(.*?)\}',
             css, re.S).group(1)
         glass_media = re.search(
             r'@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme\]\) \{(.*?)\}',
@@ -2392,8 +2503,7 @@ class ThemeContrastTest(unittest.TestCase):
                   'system dark': merge_tokens(base, glass_light, block_vars(media),
                                               block_vars(glass_media))}
         for theme in EXTRA_THEMES:
-            block = re.search(r':root\[data-theme="%s"\] \{(.*?)\}' % theme, css, re.S).group(1)
-            themes[theme] = merge_tokens(base, glass_light, block_vars(block))
+            themes[theme] = theme_tokens(css, ':root[data-theme="%s"]' % theme)
         return themes
 
     def test_page_background_is_a_flat_color(self):
@@ -2444,10 +2554,10 @@ class TemplateFontTest(unittest.TestCase):
     def test_pretendard_link_present(self):
         self.assertIn('pretendardvariable.css', self.tpl)
 
-    def test_presets_come_after_ink_theme_line(self):
+    def test_presets_come_after_shared_theme_font_line(self):
         self.assertGreater(
             self.css.index('[data-font="pretendard"] body {'),
-            self.css.index('[data-theme="ink"] body {'),
+            self.css.index('[data-theme] body {'),
         )
 
 
@@ -3194,15 +3304,34 @@ class ShareScriptTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), 'shared: https://im.example/a')
 
-    def test_push_names_the_file_slug(self):
-        page = self.write_file('deadhd-My Task!.html')
-        log = os.path.join(self.tmp, 'args.log')
+    def imshare_name(self, page):
+        log = os.path.join(self.tmp, 'args-%s.log' % os.path.basename(page))
         im = self.make_im('{"url":"https://im.example/b"}', log_path=log)
         r = self.run_share([page], im=im)
         self.assertEqual(r.returncode, 0, r.stderr)
         with open(log, encoding='utf-8') as f:
             recorded = f.read().strip()
-        self.assertEqual(recorded, 'share push %s --name deadhd-my-task' % page)
+        return recorded.rsplit('--name ', 1)[1].strip()
+
+    def test_push_names_the_file_slug(self):
+        page = self.write_file('deadhd-My Task!.html')
+        self.assertEqual(self.imshare_name(page), 'deadhd-my-task-%s'
+                         % hashlib.sha1('My Task!'.encode('utf-8')).hexdigest()[:6])
+
+    def test_korean_base_gets_a_hashed_name(self):
+        page = self.write_file('deadhd-세션.html')
+        self.assertEqual(self.imshare_name(page), 'deadhd-x-%s'
+                         % hashlib.sha1('세션'.encode('utf-8')).hexdigest()[:6])
+
+    def test_sanitized_underscore_and_hyphen_get_different_names(self):
+        under = self.imshare_name(self.write_file('deadhd-a_b.html'))
+        hyphen = self.imshare_name(self.write_file('deadhd-a-b.html'))
+        self.assertNotEqual(under, hyphen)
+        self.assertEqual(hyphen, 'deadhd-a-b')
+
+    def test_ascii_name_that_survives_sanitizing_keeps_its_name(self):
+        page = self.write_file('deadhd-shop-128.html')
+        self.assertEqual(self.imshare_name(page), 'deadhd-shop-128')
 
     def test_update_pushes_the_same_name(self):
         page = self.write_file('deadhd-a-b.html')
@@ -4405,7 +4534,7 @@ class HubPageTest(unittest.TestCase):
 
     def test_empty_page_shows_the_sentence(self):
         nodes = self.dom()
-        self.assertIn('아직 세션이 없어요', nodes['empty']['text'])
+        self.assertIn('아직 세션이 없어요', nodes['emptyText']['text'])
         self.assertNotIn('hidden', nodes['empty'])
         self.assertEqual(nodes['h1']['text'], '세션 0 · 나를 기다리는 세션 0')
 
@@ -5663,6 +5792,24 @@ class BoardDomTest(unittest.TestCase):
         self.assertEqual([c.get('cls') for c in cells['kids'] if 'bd-cell' in (c.get('cls') or '').split()],
                          ['bd-cell done', 'bd-cell done', 'bd-cell now', 'bd-cell pending'])
 
+    def test_board_status_marks_use_the_svg_sprite(self):
+        board = {
+            'stages': BOARD_STAGES,
+            'lanes': [
+                board_lane('done', 'done', stage='검증'),
+                board_lane('live', 'now', stage='구현', lastSignal='2026-10-03T09:55:00+09:00'),
+                board_lane('stale', 'now', stage='구현', lastSignal='2026-10-03T09:30:00+09:00'),
+                board_lane('blocked', 'blocked', stage='설계'),
+                board_lane('left', 'left', stage='분석'),
+            ],
+        }
+        result = self.render_dom(board_data(board))
+        hrefs = [n['attrs'].get('href') for n in iter_nodes(result['nodes']['board'])
+                 if n.get('t') == 'USE']
+        for symbol in ('#st-done', '#st-now', '#st-stall', '#st-blocked', '#st-left'):
+            with self.subTest(symbol=symbol):
+                self.assertIn(symbol, hrefs)
+
     def test_stalled_lane_is_marked_and_active_lane_is_not(self):
         board = {
             'stages': BOARD_STAGES,
@@ -6575,19 +6722,18 @@ GLASS_TOKENS_DARK = {
     '--kbd-line': 'rgba(255,255,255,.2)', '--tint': 'rgba(0,0,0,.60)',
     '--bar-tint': 'rgba(0,0,0,.6)', '--blur': '22px',
 }
-GLASS_SCOPE = ':root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"])'
-
-
 def glass_css_section():
     with open(THEMES_CSS, encoding='utf-8') as f:
         css = f.read()
-    return css[css.index('유리 판 토큰'):]
+    start = css.rindex('/*', 0, css.index('유리 판 토큰'))
+    return css[start:]
 
 
 def first_block(text, selector):
-    match = re.search(re.escape(selector) + r'\s*\{(.*?)\}', text, re.S)
-    assert match is not None, selector + ' 블록을 찾지 못했다'
-    return block_vars(match.group(1))
+    for selector_list, body, nested in css_rules(text):
+        if selector in selector_members(selector_list):
+            return block_vars(body)
+    assert False, selector + ' 블록을 찾지 못했다'
 
 
 def hex_channels(value):
@@ -6642,12 +6788,14 @@ class GlassRulesTest(unittest.TestCase):
                 self.assertIn('localStorage.setItem', text)
                 self.assertIn('themeBtn.hidden = !glassTheme()', text)
 
-    def test_named_themes_keep_their_look_and_hide_the_button(self):
-        for text in (self.page, self.hub):
-            self.assertIn("['neon', 'synthwave', 'matrix', 'nord', 'paper', 'sakura', 'ink']", text)
-            self.assertIn('function glassTheme()', text)
-        self.assertIn(GLASS_SCOPE, self.page)
-        self.assertIn(GLASS_SCOPE, self.hub)
+    def test_glass_layer_reaches_every_theme(self):
+        for name, text in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(template=name):
+                self.assertNotIn(':root:where(:not([data-theme])', text)
+                self.assertIn("['neon', 'synthwave', 'matrix', 'nord', 'paper', 'sakura', 'ink']", text)
+                self.assertIn('function glassTheme()', text)
+        self.assertIn(':root .card', self.page)
+        self.assertIn(':root .tile', self.hub)
 
     def test_keys_read_event_code_and_skip_composition(self):
         for name, text in (('page', self.page), ('hub', self.hub)):
@@ -6694,18 +6842,18 @@ class GlassRulesTest(unittest.TestCase):
         self.assertGreaterEqual(int(re.search(r'margin-left:\s*(\d+)px', hub_gap).group(1)), 8)
 
     def test_current_items_and_hover_draw_no_line(self):
-        current = re.search(re.escape(GLASS_SCOPE + ' .card.is-current') + r'\s*\{(.*?)\}',
+        current = re.search(re.escape(':root .card.is-current') + r'\s*\{(.*?)\}',
                             self.page, re.S).group(1)
-        now = re.search(re.escape(GLASS_SCOPE + ' .card.now') + r'\s*\{(.*?)\}',
+        now = re.search(re.escape(':root .card.now') + r'\s*\{(.*?)\}',
                         self.page, re.S).group(1)
         self.assertIn('outline: none', current)
         self.assertIn('--now-hi', current)
         self.assertNotIn('inset 0 0 0 1.5px', now)
         self.assertNotIn('outline', now)
         self.assertIn('--now-shadow', now)
-        hover = re.search(re.escape(GLASS_SCOPE + ' .tile:hover') + r'\s*\{(.*?)\}',
+        hover = re.search(re.escape(':root .tile:hover') + r'\s*\{(.*?)\}',
                           self.hub, re.S).group(1)
-        picked = re.search(re.escape(GLASS_SCOPE + ' .tile.is-current') + r'\s*\{(.*?)\}',
+        picked = re.search(re.escape(':root .tile.is-current') + r'\s*\{(.*?)\}',
                            self.hub, re.S).group(1)
         self.assertNotIn('--edge-sel', hover)
         self.assertIn('--hover-hi', hover)
@@ -6761,6 +6909,143 @@ class GlassRulesTest(unittest.TestCase):
         for selector in ('.card .ev a', '.cx-ev a', '.cx-subs a', '.cx-key', 'h1 .key a'):
             with self.subTest(selector=selector):
                 self.assertIn(selector, m.group(1))
+
+
+STATE_TOKENS = ('--done', '--now', '--side', '--blocked', '--left')
+
+
+def css_blocks(text, selector):
+    return [m.group(1) for m in
+            re.finditer(re.escape(selector) + r'\s*\{([^}]*)\}', text, re.S)]
+
+
+def css_block_text(text, selector):
+    return '\n'.join(css_blocks(text, selector))
+
+
+class UnifiedThemeTest(unittest.TestCase):
+    """아홉 테마가 같은 유리 판과 고정 상태 색을 쓰는지 확인한다."""
+
+    def setUp(self):
+        with open(THEMES_CSS, encoding='utf-8') as f:
+            self.css = f.read()
+        with open(TEMPLATE, encoding='utf-8') as f:
+            self.page = f.read()
+        with open(HUB_TEMPLATE, encoding='utf-8') as f:
+            self.hub = f.read()
+
+    def test_every_theme_defines_glass_and_state_tokens(self):
+        themes = [('default', ':root'), ('dark', ':root[data-theme="dark"]')]
+        themes += [(theme, ':root[data-theme="%s"]' % theme) for theme in EXTRA_THEMES]
+        for label, selector in themes:
+            tokens = theme_tokens(self.css, selector)
+            with self.subTest(theme=label):
+                for token in GLASS_TOKENS:
+                    self.assertIn(token, tokens)
+                for token in STATE_TOKENS:
+                    self.assertIn(token, tokens)
+
+    def test_base_panel_tokens_reach_every_named_theme(self):
+        panels = (
+            ('dark', ':root[data-theme="dark"]', ('neon', 'synthwave', 'matrix', 'nord', 'ink')),
+            ('light', ':root[data-theme="light"]', ('paper', 'sakura')),
+        )
+        for panel, base_selector, themes in panels:
+            base = theme_tokens(self.css, base_selector)
+            for theme in themes:
+                tokens = theme_tokens(self.css, ':root[data-theme="%s"]' % theme)
+                with self.subTest(panel=panel, theme=theme):
+                    missing = [token for token in base if token not in tokens]
+                    self.assertEqual(missing, [], '%s 판 테마 %s 가 물려받지 못한 토큰: %s'
+                                     % (panel, theme, ', '.join(missing)))
+
+    def test_os_dark_fallback_block_does_not_outrank_theme_blocks(self):
+        # :not() 를 늘리면 우선순위가 (0,2,0) 인 유리 블록을 이겨 OS 다크에서 테마 바탕·빛을 덮어쓴다
+        for media in re.findall(r'@media \(prefers-color-scheme: dark\) \{(.*?)\n\}', self.css, re.S):
+            for selector in re.findall(r'^\s*(:root[^{]*?)\s*\{', media, re.M):
+                if ':not([data-theme="light"])' in selector:
+                    with self.subTest(selector=selector):
+                        self.assertTrue(selector.startswith(':root:where('), selector)
+
+    def test_state_colors_are_shared_within_dark_and_light_panels(self):
+        dark = theme_tokens(self.css, ':root[data-theme="dark"]')
+        for theme in ('neon', 'synthwave', 'matrix', 'nord', 'ink'):
+            tokens = theme_tokens(self.css, ':root[data-theme="%s"]' % theme)
+            for token in STATE_TOKENS:
+                with self.subTest(panel='dark', theme=theme, token=token):
+                    self.assertEqual(tokens[token].strip().lower(), dark[token].strip().lower())
+        light = theme_tokens(self.css, ':root')
+        for theme in ('paper', 'sakura'):
+            tokens = theme_tokens(self.css, ':root[data-theme="%s"]' % theme)
+            for token in STATE_TOKENS:
+                with self.subTest(panel='light', theme=theme, token=token):
+                    self.assertEqual(tokens[token].strip().lower(), light[token].strip().lower())
+
+    def test_light_panel_themes_ignore_the_os_dark_media_block(self):
+        for theme in ('paper', 'sakura'):
+            selector = ':root[data-theme="%s"]' % theme
+            os_light = theme_tokens_os(self.css, selector)
+            os_dark = theme_tokens_os(self.css, selector, os_dark=True)
+            for token in STATE_TOKENS:
+                with self.subTest(theme=theme, token=token):
+                    self.assertEqual(os_dark[token].strip().lower(),
+                                     os_light[token].strip().lower())
+
+    def test_dark_panel_themes_keep_dark_state_colors_in_os_dark(self):
+        dark = theme_tokens_os(self.css, ':root[data-theme="dark"]', os_dark=True)
+        for theme in ('neon', 'synthwave', 'matrix', 'nord', 'ink'):
+            tokens = theme_tokens_os(self.css, ':root[data-theme="%s"]' % theme, os_dark=True)
+            for token in STATE_TOKENS:
+                with self.subTest(theme=theme, token=token):
+                    self.assertEqual(tokens[token].strip().lower(), dark[token].strip().lower())
+
+    def test_named_theme_blocks_keep_the_shared_heading_font(self):
+        for theme in EXTRA_THEMES:
+            body = css_block_text(self.css, ':root[data-theme="%s"]' % theme)
+            with self.subTest(theme=theme):
+                self.assertNotIn('--f-head', body)
+                self.assertNotIn('text-shadow', body)
+
+    def english_string_block(self, text):
+        m = re.search(r'^    en: \{', text, re.M)
+        self.assertIsNotNone(m, 'en 표를 찾지 못했다')
+        depth = 0
+        for i in range(m.end() - 1, len(text)):
+            if text[i] == '{':
+                depth += 1
+            elif text[i] == '}':
+                depth -= 1
+                if depth == 0:
+                    return text[m.start():i + 1]
+        self.fail('en 표의 끝을 찾지 못했다')
+
+    def test_english_string_tables_have_no_korean(self):
+        for name, text in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(template=name):
+                block = self.english_string_block(text)
+                found = re.findall(r'[가-힣]+', block)
+                self.assertEqual(found, [], 'en 표에 한글이 있다: %s' % ', '.join(found))
+
+    def test_progress_bar_fill_is_one_accent_color(self):
+        bar = re.search(r'\.bar \{(.*?)\}', self.page, re.S)
+        self.assertIsNotNone(bar, '진행 막대 규칙을 찾지 못했다')
+        self.assertIn('height: 6px', bar.group(1))
+        self.assertIn('border-radius: 3px', bar.group(1))
+        fill = re.search(r'\.bar \.fill \{(.*?)\}', self.page, re.S)
+        self.assertIsNotNone(fill, '진행 막대 채움 규칙을 찾지 못했다')
+        self.assertIn('background: var(--accent);', fill.group(1))
+        self.assertNotIn('gradient', fill.group(1))
+        self.assertNotIn('box-shadow', fill.group(1))
+        compact = re.search(r'\.cx-bar > span \{(.*?)\}', self.page, re.S)
+        self.assertIsNotNone(compact, '컴팩트 막대 채움 규칙을 찾지 못했다')
+        self.assertIn('background: var(--accent);', compact.group(1))
+        self.assertNotIn('gradient', compact.group(1))
+
+    def test_status_icons_use_the_svg_sprite(self):
+        for name, text in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(template=name):
+                self.assertIn('id="st-done"', text)
+                self.assertIn('<use href="#st-', text)
 
 
 @unittest.skipUnless(os.path.exists(CHROME), 'Chrome 이 없어 폭 검사를 건너뛴다')

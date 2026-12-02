@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__PROGRESS_TITLE__</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%20width%3D%2216%22%20height%3D%2216%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%224%22%20fill%3D%22%231f2333%22/%3E%3Cpath%20d%3D%22M3%208.3l1.9%201.9L8%206.8%22%20fill%3D%22none%22%20stroke%3D%22%2310b981%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2211.5%22%20cy%3D%228.3%22%20r%3D%222.6%22%20fill%3D%22%238b5cf6%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+KR:wght@400;700;900&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Gothic+A1:wght@400;700;900&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Hahmlet:wght@400;700;900&display=swap" rel="stylesheet">
@@ -17,8 +18,6 @@ try{v=v||localStorage.getItem('html-theme')}catch(e){}
 if(v==='light'||v==='dark')d.dataset.theme=v;})();
 </script>
 <style>
-@property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-
 __THEME_CSS__
 
 * { box-sizing: border-box; }
@@ -101,32 +100,25 @@ h1 {
   margin: 16px 0 12px;
   font-family: var(--f-head); font-weight: var(--head-w); letter-spacing: var(--head-ls);
 }
-h1 .key { color: var(--done); }
+h1 .key { color: var(--ink); }
 h1 .key a { color: inherit; text-decoration: none; }
-[data-fx="max"] h1 .shine {
-  background: linear-gradient(100deg, var(--ink) 40%, #fff 50%, var(--ink) 60%);
-  background-size: 250% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
 
 .goal {
   position: relative;
   display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 6px;
-  margin: 4px 0 16px; padding: 2px 0 2px 16px;
-}
-.goal::before {
-  content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 2px;
-  background: linear-gradient(var(--done), var(--side));
+  margin: 4px 0 16px; padding: 2px 0;
 }
 .goal-row { display: contents; }
 .goal-row p { margin: 0; font-size: 16px; color: var(--ink-2); line-height: 1.6; }
 .goal-tag {
   align-self: start; margin-top: 3px; text-align: center;
   font-size: 11px; padding: 2px 8px; border-radius: 999px;
-  color: var(--done); background: color-mix(in srgb, var(--done) 14%, transparent);
+  color: var(--ink-2);
+  background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge);
   white-space: nowrap;
 }
-.goal-tag.end { color: var(--side); background: color-mix(in srgb, var(--side) 14%, transparent); }
+.goal-tag.end { color: var(--ink-2); }
 
 .meta { display: flex; flex-wrap: wrap; gap: 8px; color: var(--ink-3); font-size: 14px; }
 .meta .chip {
@@ -136,20 +128,12 @@ h1 .key a { color: inherit; text-decoration: none; }
 
 /* ---------- 진행 바 ---------- */
 .progress { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; margin: 32px 0 12px; }
-.bar { position: relative; height: 12px; border-radius: 999px; background: var(--track); overflow: visible; }
+.bar { position: relative; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .bar .fill {
   position: absolute; inset: 0 auto 0 0; width: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--done-deep), var(--done-2));
-  overflow: hidden;
+  background: var(--accent);
 }
-.bar .tip {
-  position: absolute; top: 50%; left: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px;
-  border-radius: 50%; background: var(--tip);
-  box-shadow: 0 0 12px 4px color-mix(in srgb, var(--done-2) 70%, transparent);
-  opacity: 0;
-}
-[data-fx="max"] .bar .tip { opacity: 1; }
 .count-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .count { font-size: 15px; color: var(--ink-3); white-space: nowrap; }
 .eta { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
@@ -160,10 +144,6 @@ h1 .key a { color: inherit; text-decoration: none; }
 .count b {
   font-family: var(--f-mono); font-size: 34px; font-weight: 600; color: var(--ink);
   letter-spacing: -.03em;
-}
-[data-fx="max"] .count b {
-  background: linear-gradient(135deg, var(--done-2), var(--count-end));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 
 .tally { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
@@ -187,44 +167,21 @@ h1 .key a { color: inherit; text-decoration: none; }
 .canvas { position: relative; margin: 0 auto; }
 .lane-band {
   position: absolute; left: 0; right: 0; border-radius: 14px;
-  background: color-mix(in srgb, var(--track) 55%, transparent);
-  border: 1px dashed var(--card-line);
+  background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+  border: 0;
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge);
+  transition: box-shadow .4s;
 }
-.lane-band { transition: border-color .4s, box-shadow .4s; }
-[data-fx="max"] .lane-band.live {
-  border: 1px solid color-mix(in srgb, var(--now) 35%, transparent);
-  background:
-    linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--now) 16%, transparent) 45%, transparent 70%),
-    color-mix(in srgb, var(--track) 55%, transparent);
-  background-size: 250% 100%, auto;
-  box-shadow: inset 0 0 36px -12px color-mix(in srgb, var(--now) 45%, transparent);
-  animation: nebula 6s ease-in-out infinite;
-}
-[data-fx="max"] .lane-band.done { border-color: color-mix(in srgb, var(--done) 28%, transparent); }
-[data-fx="max"] .lane-band.blocked {
-  border: 1px solid color-mix(in srgb, var(--blocked) 40%, transparent);
-  background:
-    linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--blocked) 14%, transparent) 45%, transparent 70%),
-    color-mix(in srgb, var(--track) 55%, transparent);
-  background-size: 250% 100%, auto;
-  box-shadow: inset 0 0 36px -12px color-mix(in srgb, var(--blocked) 45%, transparent);
-  animation: nebula 6s ease-in-out infinite;
-}
-@keyframes nebula { 0%, 100% { background-position: 100% 0, 0 0; } 50% { background-position: 0% 0, 0 0; } }
 .lane-label {
   position: absolute; left: 12px; top: 10px; z-index: 2;
   display: inline-flex; align-items: center; gap: 6px;
   padding: 2px 10px; border-radius: 999px;
   font-size: 12.5px; font-weight: 700; letter-spacing: -.01em; line-height: 1.5;
-  color: var(--ink-2); background: color-mix(in srgb, var(--track) 80%, var(--bg-2));
+  color: var(--ink-2); background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
 }
 .lane-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--left); }
-.lane-band.live .lane-label { color: var(--now); background: color-mix(in srgb, var(--now) 14%, var(--bg-2)); }
-.lane-band.live .lane-label::before { background: var(--now); box-shadow: 0 0 8px var(--now); }
-[data-fx="max"] .lane-band.live .lane-label::before { animation: blink 1.4s ease-in-out infinite; }
-.lane-band.done .lane-label { color: var(--done); background: color-mix(in srgb, var(--done) 12%, var(--bg-2)); }
+.lane-band.live .lane-label::before { background: var(--now); }
 .lane-band.done .lane-label::before { background: var(--done); }
-.lane-band.blocked .lane-label { color: var(--blocked); background: color-mix(in srgb, var(--blocked) 14%, var(--bg-2)); }
 .lane-band.blocked .lane-label::before { background: var(--blocked); }
 .lane-band.live .lane-label::after { content: "· 진행 중"; font-weight: 500; opacity: .85; }
 .lane-band.done .lane-label::after { content: "· 완료"; font-weight: 500; opacity: .85; }
@@ -240,16 +197,6 @@ html:lang(en) .lane-band.blocked .lane-label::after { content: "· Blocked"; }
 .edge.side { stroke: var(--side); stroke-dasharray: 2 7; opacity: .8; }
 .edge.blocked { stroke: var(--blocked); stroke-dasharray: 2 7; }
 .edge.left { stroke: color-mix(in srgb, var(--ink-3) 55%, transparent); stroke-width: 2.5; stroke-dasharray: .1 9; }
-.edge-flow { fill: none; stroke: var(--tip); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 6 44; opacity: 0; }
-[data-fx="max"] .edge-flow {
-  opacity: .9; animation: flow 1.8s linear infinite;
-  filter: drop-shadow(0 0 4px var(--done-2));
-}
-[data-fx="max"] .edge.active, [data-fx="max"] .edge.blocked { animation: march .9s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -50; } }
-@keyframes march { to { stroke-dashoffset: -9; } }
-[data-fx="max"] .edge.active { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--now) 80%, transparent)); }
-[data-fx="max"] .edge.done { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--done) 80%, transparent)); }
 .fnode {
   position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
   transform: translate(-50%, -26px); z-index: 1;
@@ -264,27 +211,9 @@ html:lang(en) .lane-band.blocked .lane-label::after { content: "· Blocked"; }
 .fnode.done .node {
   background: linear-gradient(135deg, var(--done-deep), var(--done-2)); border-color: transparent; color: #fff;
 }
-[data-fx="max"] .fnode.done .node {
-  box-shadow: 0 0 18px color-mix(in srgb, var(--done) 55%, transparent);
-}
 .fnode.now .node {
   background: linear-gradient(135deg, var(--now-deep), var(--now-2)); border-color: transparent; color: #fff;
-  animation: heartbeat 1.5s ease-in-out infinite;
 }
-.fnode.now .node::before, .fnode.now .node::after {
-  content: ""; position: absolute; inset: -3px; border-radius: 50%;
-  border: 2px solid var(--now); animation: ripple 1.5s ease-out infinite;
-}
-.fnode.now .node::after { animation-delay: .75s; }
-[data-fx="max"] .fnode.now .node { box-shadow: 0 0 30px 6px color-mix(in srgb, var(--now) 55%, transparent); }
-@keyframes heartbeat {
-  0%, 100% { transform: scale(1); }
-  14% { transform: scale(1.14); }
-  28% { transform: scale(1); }
-  42% { transform: scale(1.09); }
-  56% { transform: scale(1); }
-}
-@keyframes ripple { from { transform: scale(1); opacity: .9; } to { transform: scale(2); opacity: 0; } }
 .fnode.side .node { border-color: var(--side); color: var(--side); box-shadow: 0 0 12px color-mix(in srgb, var(--side) 35%, transparent); }
 .fnode.blocked .node {
   background: linear-gradient(135deg, var(--blocked-deep), var(--blocked-2)); border-color: transparent; color: #fff;
@@ -301,45 +230,6 @@ html:lang(en) .lane-band.blocked .lane-label::after { content: "· Blocked"; }
 .fnode .when { display: block; margin-top: 2px; font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); }
 .fnode .when-now { color: var(--now); }
 .fnode .when-past { color: var(--blocked); }
-
-.node .orbit {
-  position: absolute; inset: -11px; border-radius: 50%; pointer-events: none;
-  border: 2px dashed color-mix(in srgb, var(--now) 70%, transparent);
-  opacity: 0;
-}
-[data-fx="max"] .node .orbit { opacity: 1; animation: spin 7s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-[data-fx="max"] .fnode.now .label { color: var(--now-2); text-shadow: 0 0 14px color-mix(in srgb, var(--now) 60%, transparent); }
-
-.fnode.done .node { overflow: hidden; }
-.fnode.done .node::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%;
-  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%);
-  background-size: 300% 100%; background-position: 150% 0; opacity: 0;
-}
-[data-fx="max"] .fnode.done .node::after { opacity: 1; animation: sheen 4.5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * .35s); }
-@keyframes sheen { 0%, 60% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
-
-/* ---------- 스파클 ---------- */
-.spark {
-  position: absolute; width: 10px; height: 10px; pointer-events: none; z-index: 3;
-  background: radial-gradient(circle, #fff 0 20%, transparent 60%);
-  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
-  animation: sparkle 1.2s ease-out forwards;
-}
-@keyframes sparkle {
-  0% { transform: scale(0) rotate(0); opacity: 0; }
-  30% { transform: scale(1.4) rotate(45deg); opacity: 1; }
-  100% { transform: scale(0) rotate(120deg); opacity: 0; }
-}
-.burst {
-  position: absolute; width: 8px; height: 8px; border-radius: 50%; pointer-events: none; z-index: 4;
-  animation: burst 1s cubic-bezier(.1,.8,.3,1) forwards;
-}
-@keyframes burst {
-  0% { transform: translate(0,0) scale(1); opacity: 1; }
-  100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
-}
 
 /* ---------- 섹션 ---------- */
 h2 { font-size: 20px; font-weight: 700; margin: 40px 0 16px; display: flex; align-items: center; gap: 10px; }
@@ -373,19 +263,11 @@ h2.blocked .ic { background: color-mix(in srgb, var(--blocked) 18%, transparent)
 .lnk { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .lnk:hover { color: var(--now); text-decoration-style: solid; }
 .card.done h3::before { content: "✓"; color: var(--done); }
-[data-fx="max"] .card.done h3::before { text-shadow: 0 0 10px var(--done); }
 .badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; }
 .badge.side { color: var(--side); background: color-mix(in srgb, var(--side) 14%, transparent); }
 
 .card.now { border-color: color-mix(in srgb, var(--now) 45%, transparent); }
 .card.now h3::before { content: "▶"; color: var(--now); font-size: 12px; }
-[data-fx="max"] .card.now {
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(var(--bg-2), var(--bg-2)) padding-box,
-    conic-gradient(from var(--angle), transparent 0 60%, var(--now) 75%, var(--now-hi) 80%, var(--now) 85%, transparent 100%) border-box;
-  box-shadow: 0 0 40px -8px color-mix(in srgb, var(--now) 50%, transparent);
-}
 
 .card.left { opacity: .72; }
 .card.left h3::before { content: "○"; color: var(--ink-3); }
@@ -396,7 +278,6 @@ h2.blocked .ic { background: color-mix(in srgb, var(--blocked) 18%, transparent)
 .card.blocked h3::before { content: "!"; color: var(--blocked); }
 .card .ask { margin-top: 6px; box-shadow: inset 3px 0 0 var(--blocked); padding-left: 10px; }
 .card .ask b { color: var(--blocked); }
-[data-fx="max"] .card.blocked { box-shadow: 0 0 40px -8px color-mix(in srgb, var(--blocked) 45%, transparent); }
 
 /* ---------- 카드 안 그림 ---------- */
 .ic-sm { width: 13px; height: 13px; flex: none; vertical-align: -2px; margin-right: 4px; opacity: .8; }
@@ -518,15 +399,23 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   padding: 2px 10px 2px 8px; border-radius: 999px; white-space: nowrap;
   background: color-mix(in srgb, var(--now) 12%, transparent); border: 1px solid color-mix(in srgb, var(--now) 30%, transparent);
 }
-.cx-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--now); animation: cxpulse 1.6s ease-in-out infinite; }
-@keyframes cxpulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--now) 25%, transparent); } }
-.cx-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
-.cx-dot.done { background: var(--done); } .cx-dot.now { background: var(--now); box-shadow: 0 0 8px var(--now); }
-.cx-dot.side { background: var(--side); } .cx-dot.blocked { background: var(--blocked); }
-.cx-dot.left { border: 1.5px dashed var(--left); }
-.cx-bar { height: 6px; border-radius: 999px; background: var(--track); position: relative; }
-.cx-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, var(--done-deep), var(--done-2)); box-shadow: 0 0 10px color-mix(in srgb, var(--done-2) 50%, transparent); }
-.cx-count b { font-family: var(--f-mono); font-weight: 600; background: linear-gradient(135deg, var(--done-2), var(--count-end)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cx-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--now); }
+.cx-dot { width: 16px; height: 16px; display: inline-block; flex: none; vertical-align: -3px; }
+.cx-dot.done { color: var(--done); }
+.cx-dot.now { color: var(--now); }
+.cx-dot.side { color: var(--side); }
+.cx-dot.blocked { color: var(--blocked); }
+.cx-dot.left { color: var(--ink-3); }
+.dot { width: 16px; height: 16px; display: inline-block; flex: none; vertical-align: middle; }
+.dot.done { color: var(--done); }
+.dot.now { color: var(--now); }
+.dot.side { color: var(--side); }
+.dot.left { color: var(--ink-3); }
+.dot.blocked { color: var(--blocked); }
+.dot.stall { color: var(--now-deep); }
+.cx-bar { height: 6px; border-radius: 3px; background: var(--track); position: relative; overflow: hidden; }
+.cx-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); }
+.cx-count b { font-family: var(--f-mono); font-weight: 600; color: var(--ink); }
 .cx-eta { font-size: 12px; color: var(--ink-3); white-space: nowrap; } .cx-eta b { font-family: var(--f-mono); color: var(--ink); font-weight: 600; }
 .cx-card { padding: 14px 16px; min-width: 0; }
 .cx-card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 400; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
@@ -552,11 +441,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 .ca-strip .st::before { content: ""; position: absolute; top: 7px; left: -50%; width: 100%; height: 2px; background: var(--track); z-index: -1; }
 .ca-strip .st:first-child::before { display: none; }
 .ca-strip .st.done::before, .ca-strip .st.now::before { background: var(--done); box-shadow: 0 0 6px var(--done); }
-.ca-strip .nd { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 9px; color: var(--bg); background: var(--bg); }
-.ca-strip .done .nd { background: var(--done); }
-.ca-strip .now .nd { background: var(--now); box-shadow: 0 0 0 4px color-mix(in srgb, var(--now) 25%, transparent), 0 0 14px var(--now); }
-.ca-strip .left .nd { border: 1.5px dashed var(--left); }
-.ca-strip .blocked .nd { background: var(--blocked); }
+.ca-strip .nd { width: 16px; height: 16px; }
 .ca-strip small { font-size: 10.5px; color: var(--ink-3); text-align: center; line-height: 1.25; }
 .ca-strip .now small { color: var(--now-2); }
 .ca-side { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: -6px 0 14px; font-size: 11.5px; color: var(--ink-3); }
@@ -584,14 +469,14 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 .cb-tl { list-style: none; margin: 0; padding: 0; position: relative; }
 .cb-tl::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 2px; background: var(--track); }
 .cb-tl > li { position: relative; padding: 5px 0 5px 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; color: var(--ink-2); }
-.cb-tl > li > .cx-dot { position: absolute; left: 2px; top: 11px; width: 10px; height: 10px; outline: 3px solid var(--bg); }
+.cb-tl > li > .cx-dot { position: absolute; left: 0; top: 7px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); }
 .cb-tl > li.done::after { content: ""; position: absolute; left: 6px; top: 16px; height: 100%; width: 2px; background: var(--done); z-index: -1; }
 .cb-tl > li .tm { font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); white-space: nowrap; }
 .cb-tl > li.left, .cb-tl > li.side { color: var(--ink-3); }
 .cb-tl > li.now { color: var(--ink); }
 .cb-tl .tag { font-size: 10px; color: var(--side-hi); border: 1px solid color-mix(in srgb, var(--side) 40%, transparent); border-radius: 4px; padding: 0 4px; margin-left: 6px; }
 #compact[data-o="port"] .cb-tl > li.now { padding: 0; display: block; margin: 6px 0; }
-#compact[data-o="port"] .cb-tl > li.now .cx-dot { top: 20px; }
+#compact[data-o="port"] .cb-tl > li.now .cx-dot { top: 16px; }
 #compact[data-o="port"] .cb-tl > li.now .cx-card { margin-left: 18px; }
 #compact[data-o="land"] .cb-tl > li.now { background: color-mix(in srgb, var(--now) 10%, transparent); border-radius: 8px; }
 
@@ -650,22 +535,23 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 }
 .bd-stack i.blocked, .bd-legend i.blocked { background: var(--blocked); }
 .bd-stack i.waiting, .bd-legend i.waiting { background: var(--ink-3); opacity: .55; }
-.bd-stack i.left, .bd-legend i.left { background: var(--left); }
+.bd-stack i.left, .bd-legend i.left { background: var(--ink-3); }
 
 .bd-attn { display: grid; gap: 8px; margin-bottom: 16px; }
 .bd-attn-row {
-  --bd-c: var(--left);
+  --bd-c: var(--ink-3);
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px;
   font-size: 13.5px;
-  background: color-mix(in srgb, var(--bd-c) 9%, var(--card));
-  border: 1px solid color-mix(in srgb, var(--bd-c) 35%, transparent);
+  background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 .bd-attn-row.stall { --bd-c: var(--bd-stall); }
 .bd-attn-row.blocked { --bd-c: var(--blocked); }
+.bd-attn-ic { width: 16px; height: 16px; flex: none; }
 .bd-tag {
   padding: 2px 8px; border-radius: 999px; white-space: nowrap;
   font-size: 11px; font-weight: 700; color: var(--bd-c);
-  background: color-mix(in srgb, var(--bd-c) 15%, transparent);
 }
 .bd-why { flex: 1; min-width: 180px; color: var(--ink-2); }
 
@@ -717,18 +603,8 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 .bd-task + .bd-cell::before { left: 50%; }
 .bd-cell.done::before { background: var(--done); opacity: .55; }
 .bd-dot {
-  position: relative; z-index: 1; width: 12px; height: 12px; border-radius: 50%;
-  background: var(--bg); border: 2px solid var(--left);
+  position: relative; z-index: 1; width: 16px; height: 16px;
 }
-.bd-cell.pending .bd-dot { border-color: var(--track); }
-.bd-cell.done .bd-dot { width: 10px; height: 10px; background: var(--done); border-color: var(--done); }
-.bd-cell.now .bd-dot, .bd-cell.stall .bd-dot, .bd-cell.blocked .bd-dot { width: 22px; height: 22px; border-width: 0; }
-.bd-cell.now .bd-dot { background: var(--now); box-shadow: 0 0 0 5px color-mix(in srgb, var(--now) 20%, transparent); animation: bdpulse 1.6s ease-in-out infinite; }
-.bd-cell.stall .bd-dot { background: var(--bd-stall); box-shadow: 0 0 0 5px color-mix(in srgb, var(--bd-stall) 20%, transparent); }
-.bd-cell.stall .bd-dot::after { content: "!"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 900; color: #fff; }
-.bd-cell.blocked .bd-dot { background: var(--blocked); box-shadow: 0 0 0 5px color-mix(in srgb, var(--blocked) 18%, transparent); }
-.bd-cell.blocked .bd-dot::after { content: "■"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 8px; color: #fff; }
-.bd-cell.waiting .bd-dot { width: 18px; height: 18px; border-style: dashed; border-color: var(--ink-3); }
 .bd-note {
   position: absolute; bottom: 1px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 9.5px; font-weight: 700; color: var(--ink-3);
@@ -737,7 +613,6 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 .bd-cell.stall .bd-note { color: var(--bd-stall); }
 .bd-cell.blocked .bd-note { color: var(--blocked); }
 .bd-cell-text { font-size: 11.5px; font-weight: 700; color: var(--ink-3); }
-@keyframes bdpulse { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--now) 0%, transparent); } }
 
 .bd-sig { display: grid; gap: 1px; padding-right: 4px; font-size: 11.5px; text-align: right; color: var(--ink-3); }
 .bd-ago { font-family: var(--f-mono); font-size: 11.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
@@ -812,55 +687,6 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   .bd-detail.open { grid-template-columns: 1fr; }
 }
 
-/* ---------- ink 테마 ---------- */
-[data-theme="ink"] .fnode.done .node, [data-theme="ink"] .fnode.now .node { color: var(--bg); }
-[data-theme="ink"] .sub-s.ok i, [data-theme="ink"] .sub-s.run i { color: var(--bg); }
-[data-theme="ink"] .fnode.blocked .node {
-  background: radial-gradient(circle, var(--bg) 0 58%, transparent 59%), repeating-linear-gradient(45deg, var(--ink) 0 3px, transparent 3px 7px);
-  border: 3px solid var(--ink); color: var(--ink); box-shadow: none;
-}
-[data-theme="ink"] .sub-s.blocked i { background: repeating-linear-gradient(45deg, var(--ink) 0 2px, transparent 2px 5px); color: var(--ink); border-color: var(--ink); box-shadow: none; }
-[data-theme="ink"] .card.blocked {
-  border: 1px solid var(--ink);
-  background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 6px, transparent 6px 12px);
-  box-shadow: none !important;
-}
-[data-theme="ink"] .cx-dot.blocked, [data-theme="ink"] .cc-seg .blocked, [data-theme="ink"] .ca-strip .blocked .nd, [data-theme="ink"] .tally i.blocked {
-  background: repeating-linear-gradient(45deg, var(--ink) 0 2px, transparent 2px 4px); border: 1px solid var(--ink);
-}
-[data-theme="ink"] .fnode.side .node { border-style: dashed; box-shadow: none; }
-[data-theme="ink"] .cx-dot.side, [data-theme="ink"] .cc-seg .side, [data-theme="ink"] .tally i.side { background: linear-gradient(90deg, var(--side) 50%, transparent 50%); border: 1.5px solid var(--side); }
-[data-theme="ink"] .tally i.left { background: transparent; border: 1.5px dashed var(--ink-3); }
-[data-theme="ink"] .edge.blocked { stroke-dasharray: 8 6; }
-[data-theme="ink"] .lane-band.blocked .lane-label::before { background: repeating-linear-gradient(45deg, var(--ink) 0 1.5px, transparent 1.5px 3px); }
-[data-theme="ink"] body[data-fx="max"] h1 .shine { background-image: linear-gradient(100deg, var(--ink) 40%, var(--ink-3) 50%, var(--ink) 60%); }
-[data-theme="ink"] .eyebrow { background: transparent; border-color: var(--ink); }
-[data-theme="ink"] .goal::before { background: var(--ink); }
-[data-theme="ink"] .count b { font-family: var(--f-head); font-weight: var(--head-w); letter-spacing: var(--head-ls); font-size: 40px; }
-/* 레인 보드도 색 대신 채움·윤곽·빗금으로 상태를 가른다 */
-[data-theme="ink"] .board { --bd-stall: var(--ink); }
-[data-theme="ink"] .bd-stack i.stall, [data-theme="ink"] .bd-legend i.stall,
-[data-theme="ink"] .bd-stack i.blocked, [data-theme="ink"] .bd-legend i.blocked,
-[data-theme="ink"] .bd-feed .bd-b.stall, [data-theme="ink"] .bd-feed .bd-b.blocked {
-  background: repeating-linear-gradient(45deg, var(--ink) 0 2px, transparent 2px 4px);
-  border: 1px solid var(--ink);
-}
-[data-theme="ink"] .bd-cell.stall .bd-dot::after, [data-theme="ink"] .bd-cell.blocked .bd-dot::after { color: var(--bg); }
-[data-theme="ink"] .bd-cell.blocked .bd-dot {
-  background: repeating-linear-gradient(45deg, var(--ink) 0 3px, transparent 3px 7px);
-  border: 2px solid var(--ink);
-}
-[data-theme="ink"] .bd-attn-row {
-  background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 6px, transparent 6px 12px);
-  border-color: var(--ink);
-}
-[data-theme="ink"] .bd-bar { color: var(--bg); }
-[data-theme="ink"] .bd-bar.blocked {
-  background: repeating-linear-gradient(45deg, var(--ink) 0 4px, transparent 4px 8px);
-  border: 1px solid var(--ink); color: var(--ink);
-}
-[data-theme="ink"] .bd-ago.stall { text-decoration: underline dotted; }
-
 /* ---------- 입력 대기 띠 ---------- */
 .status { margin: 22px 0 0; padding: 14px 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--card-line); backdrop-filter: blur(16px); }
 .notice { position: fixed; left: 50%; bottom: 18px; z-index: 5; transform: translateX(-50%); margin: 0; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; color: var(--blocked-2); background: var(--card); border: 1px solid color-mix(in srgb, var(--blocked) 45%, transparent); backdrop-filter: blur(16px); }
@@ -885,8 +711,6 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 .status-stall .status-dot { background: var(--blocked); animation: none; }
 .status-stall .status-title { color: var(--blocked-2); }
 .status-ended, .status-off { opacity: .6; }
-[data-theme="ink"] .status-waiting_permission { background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 6px, transparent 6px 12px); box-shadow: none; border-color: var(--ink); }
-[data-theme="ink"] .status-waiting_permission .status-main { display: inline-flex; padding: 4px 10px; margin-left: -10px; border-radius: 8px; background: var(--bg); }
 
 /* ---------- 유리 판: system · light · dark ----------
    재질 한 벌: 150° 흰 그라데이션 + 윗변 반사광 + 1px inset edge + backdrop blur.
@@ -910,8 +734,8 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 :root[data-theme="dark"] .theme .sun { display: block; }
 :root[data-theme="dark"] .theme .moon { display: none; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .theme .sun { display: block; }
-  :root:not([data-theme="light"]) .theme .moon { display: none; }
+  :root:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sakura"]) .theme .sun { display: block; }
+  :root:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sakura"]) .theme .moon { display: none; }
 }
 .theme[hidden] { display: none !important; }
 .keyhint {
@@ -933,7 +757,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   background: var(--card); color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--card-line);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys {
+:root .keys {
   background: color-mix(in srgb, var(--bg) 90%, transparent);
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
@@ -947,27 +771,27 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 .card.collapsed > :not(h3) { display: none; }
 .card.collapsed h3 { cursor: pointer; }
 
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) body {
+:root body {
   background: transparent; font-family: var(--font-body); font-variant-numeric: tabular-nums;
   transition: background-color .2s ease, color .2s ease;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .backdrop { display: block; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keyhint {
+:root .backdrop { display: block; }
+:root .keyhint {
   display: inline-flex; color: var(--body);
   background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--bar-tint), var(--bar-tint));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
   -webkit-backdrop-filter: blur(32px) saturate(170%); backdrop-filter: blur(32px) saturate(170%);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .kbd {
+:root .kbd {
   color: var(--body);
   background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--kbd-line);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys dl { color: var(--body); }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keys .grp { color: var(--muted); }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme { display: grid; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme[hidden] { display: none !important; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .viewbar {
+:root .keys dl { color: var(--body); }
+:root .keys .grp { color: var(--muted); }
+:root .theme { display: grid; }
+:root .theme[hidden] { display: none !important; }
+:root .viewbar {
   position: sticky; top: 0; z-index: 8; padding: 10px 72px 10px 16px;
   background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--bar-tint), var(--bar-tint));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
@@ -975,145 +799,139 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   border-radius: 0 0 16px 16px;
 }
 /* 버튼은 탐색 줄 안쪽 오른쪽 끝에 붙인다. 줄 높이 46px(패딩 10 + 26 + 10)에 40px 버튼을 세로 가운데로 둔다. */
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme {
+:root .theme {
   position: fixed; top: 3px; right: max(16px, calc((100vw - 1040px) / 2 + 16px)); z-index: 9;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .star-btn,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .hub-btn {
+:root .seg-ctl,
+:root .star-btn,
+:root .hub-btn {
   border: 0;
   background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) h1 {
+:root h1 {
   font-family: var(--font-body); font-size: 26px; line-height: 35px; font-weight: 700; letter-spacing: -.01em;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .flow,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .status,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .board,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-glass {
+:root .card,
+:root .flow,
+:root .status,
+:root .board,
+:root .cx-glass {
   background: linear-gradient(150deg, var(--glass-hi), var(--glass-lo)), linear-gradient(var(--tint), var(--tint));
   border: 0; border-radius: 20px;
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card {
+:root .card {
   padding: 24px; margin-bottom: 16px; transition: background-color .15s ease, box-shadow .15s ease;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card:hover {
+:root .card:hover {
   transform: none; box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.now {
+:root .card.now {
   border: 0;
   background: linear-gradient(150deg, var(--now-hi), var(--now-lo)), linear-gradient(var(--tint), var(--tint));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--now-shadow);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.is-current {
+:root .card.is-current {
   outline: none;
   background: linear-gradient(150deg, var(--now-hi), var(--now-lo)), linear-gradient(var(--tint), var(--tint));
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--now-shadow);
 }
 /* 링크가 글자색과 같아지므로 밑줄로 구별한다. 카드 전체가 링크인 .tile·.star-btn 은 뺀다. */
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev a,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .bd-detail .ev a,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-ev a,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-subs a,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) h1 .key a,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-key {
+:root .card .ev a,
+:root .bd-detail .ev a,
+:root .cx-ev a,
+:root .cx-subs a,
+:root h1 .key a,
+:root .cx-key {
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-key { color: var(--ink); }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card h3 {
+:root .cx-key { color: var(--ink); }
+:root .card h3 {
   margin: 0 0 4px; font-size: 20px; line-height: 29px; font-weight: 700;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card p {
+:root .card p {
   font-size: 15px; line-height: 22.5px; color: var(--body);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev span,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .meta .chip,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .stat,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .compare,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ask,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-card .cx-ask {
+:root .card .ev span,
+:root .meta .chip,
+:root .stat,
+:root .compare,
+:root .card .ask,
+:root .cx-card .cx-ask {
   border: 0; background: linear-gradient(150deg, var(--part-hi), var(--part-lo));
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--part-shadow);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev span,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .meta .chip,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .stat,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .compare { border-radius: 12px; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev span { font-size: 13px; }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ask,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-card .cx-ask {
+:root .card .ev span,
+:root .meta .chip,
+:root .stat,
+:root .compare { border-radius: 12px; }
+:root .card .ev span { font-size: 13px; }
+:root .card .ask,
+:root .cx-card .cx-ask {
   padding: 8px 12px; border-radius: 12px;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.done h3::before {
-  content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--done); text-shadow: none;
+:root .card.done h3::before {
+  content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--done);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.now h3::before {
+:root .card.now h3::before {
   content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--now);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.left h3::before {
+:root .card.left h3::before {
   content: ""; width: 10px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--muted);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.side h3::before {
+:root .card.side h3::before {
   content: ""; width: 10px; height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--side) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--side);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.blocked h3::before {
+:root .card.blocked h3::before {
   content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--req);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ask b,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-card .cx-ask b {
+:root .card .ask b,
+:root .cx-card .cx-ask b {
   color: var(--req);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev .mono,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev a,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-ev .mono,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-ev a {
+:root .card .ev .mono,
+:root .card .ev a,
+:root .cx-ev .mono,
+:root .cx-ev a {
   min-width: 0; overflow-wrap: anywhere;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl button[aria-pressed="true"] {
+:root .seg-ctl button[aria-pressed="true"] {
   background: linear-gradient(150deg, var(--sel-hi), var(--sel-lo)); color: var(--ink);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .star-btn:hover,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .hub-btn:hover,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl button:hover {
+:root .star-btn:hover,
+:root .hub-btn:hover,
+:root .seg-ctl button:hover {
   background: linear-gradient(150deg, var(--hover-hi), var(--hover-lo));
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme:hover {
+:root .theme:hover {
   background: linear-gradient(150deg, var(--hover-hi), var(--hover-lo)),
     linear-gradient(var(--bar-tint), var(--bar-tint));
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) :focus-visible {
+:root :focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl button:focus-visible,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .star-btn:focus-visible,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .hub-btn:focus-visible {
+:root .seg-ctl button:focus-visible,
+:root .star-btn:focus-visible,
+:root .hub-btn:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .status-waiting_permission {
+:root .status-waiting_permission {
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1.5px var(--req), var(--shadow);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .fnode.now .node,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .fnode.now .node::before,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .fnode.now .node::after,
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-pill i {
-  animation: none;
-}
 @media (max-width: 1023px) {
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) main { max-width: 720px; }
+  :root main { max-width: 720px; }
 }
 @media (max-width: 767px) {
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card { padding: 20px; }
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .viewbar { padding: 8px 68px 8px 16px; }
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl button { height: 44px; padding: 0 12px; }
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .star-btn,
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .hub-btn { height: 44px; }
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keyhint { height: 44px; }
+  :root .card { padding: 20px; }
+  :root .viewbar { padding: 8px 68px 8px 16px; }
+  :root .seg-ctl button { height: 44px; padding: 0 12px; }
+  :root .star-btn,
+  :root .hub-btn { height: 44px; }
+  :root .keyhint { height: 44px; }
   .theme { width: 44px; height: 44px; top: 8px !important; right: 12px !important; }
 }
 @media (hover: none) {
@@ -1122,6 +940,19 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 </style>
 </head>
 <body data-fx="max">
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <mask id="dhd-m-done" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M8 12.4l2.7 2.7L16.2 9.6" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></mask>
+    <mask id="dhd-m-blocked" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></mask>
+    <mask id="dhd-m-stall" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M12 7.2v5.6" stroke="#000" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1.3" fill="#000"/></mask>
+  </defs>
+  <symbol id="st-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" mask="url(#dhd-m-done)"/></symbol>
+  <symbol id="st-now" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5a5.5 5.5 0 0 1 5.5 5.5H12z" fill="currentColor"/></symbol>
+  <symbol id="st-side" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></symbol>
+  <symbol id="st-left" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3.14 3.14"/></symbol>
+  <symbol id="st-blocked" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" mask="url(#dhd-m-blocked)"/></symbol>
+  <symbol id="st-stall" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" mask="url(#dhd-m-stall)"/></symbol>
+</svg>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-pr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="4" cy="3.5" r="1.8"/><circle cx="4" cy="12.5" r="1.8"/><circle cx="12" cy="12.5" r="1.8"/><path d="M4 5.3v5.4M12 10.7V6.5a2 2 0 0 0-2-2H7.5M9 3l-1.5 1.5L9 6"/></symbol>
@@ -1185,7 +1016,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   <section class="status" id="status" hidden aria-live="polite"></section>
 
   <div class="progress">
-    <div class="bar"><div class="fill"></div><div class="tip"></div></div>
+    <div class="bar"><div class="fill"></div></div>
     <div class="count-col" id="countCol">
       <div class="count"><b id="countB">0/0</b> <span id="countLabel">완료</span></div>
       <div class="eta-col" id="etaCol"></div>
@@ -1212,6 +1043,21 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   const $ = id => document.getElementById(id);
   const NS = 'http://www.w3.org/2000/svg';
   const NODE_ICON = { done: '✓', now: '▶', side: '◐', left: '○', blocked: '!' };
+  const ST_ICON = {
+    done: 'done', now: 'now', side: 'side', left: 'left',
+    blocked: 'blocked', stall: 'stall', waiting: 'left', pending: 'left',
+  };
+  const stIcon = (state, cls) => {
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'dot' + (cls ? ' ' + cls : '') + ' ' + state);
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(NS, 'use');
+    use.setAttribute('href', '#st-' + (ST_ICON[state] || 'left'));
+    svg.appendChild(use);
+    return svg;
+  };
+  const stIconHTML = (state, cls) =>
+    '<svg class="dot' + (cls ? ' ' + cls : '') + ' ' + state + '" aria-hidden="true"><use href="#st-' + (ST_ICON[state] || 'left') + '"/></svg>';
   const ANIM_KEY = { done: 'sub-s ok', now: 'sub-s run', blocked: 'sub-s blocked' };
   const ANIM_GLYPH = { done: '✓', now: '▶', side: '◐', blocked: '!' };
   const STALE_MS = 30 * 60 * 1000;
@@ -1419,8 +1265,8 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
       boardNoLog: 'No record',
       boardRecent: 'Recent transitions',
       boardNoTime: 'No lane has a start time',
-      themeDark: '다크 모드로',
-      themeLight: '라이트 모드로',
+      themeDark: 'Switch to dark mode',
+      themeLight: 'Switch to light mode',
       keyhint: 'Key list',
       keysTitle: 'Key list',
       keysCommon: 'Every page',
@@ -1772,7 +1618,6 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   // ---- 진행 바와 집계 ----
   const pct = total ? (doneList.length / total * 100) : 0;
   document.querySelector('.bar .fill').style.width = pct.toFixed(2) + '%';
-  document.querySelector('.bar .tip').style.left = pct.toFixed(2) + '%';
   $('countB').textContent = doneList.length + '/' + total;
 
   swap($('etaCol'), col => {
@@ -1883,17 +1728,9 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     path.setAttribute('class', 'edge ' + cls);
     path.style.animationDelay = delay;
     svg.appendChild(path);
-    if (cls === 'done') {
-      const flow = document.createElementNS(NS, 'path');
-      flow.setAttribute('d', d);
-      flow.setAttribute('class', 'edge-flow');
-      flow.style.animationDelay = delay;
-      svg.appendChild(flow);
-    }
   });
   canvas.appendChild(svg);
 
-  let doneIndex = 0;
   items.forEach(it => {
     const node = el('div', 'fnode ' + it.state);
     node.dataset.id = it.id;
@@ -1901,9 +1738,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     node.style.top = pos[it.id].y + 'px';
     node.style.width = (COLW - 16) + 'px';
     const circle = el('div', 'node', NODE_ICON[it.state] || '○');
-    if (it.state === 'now') circle.appendChild(el('i', 'orbit'));
     node.appendChild(circle);
-    if (it.state === 'done') node.style.setProperty('--i', doneIndex++);
     node.appendChild(el('div', 'label', it.label));
     node.appendChild(el('div', 'sub', it.sub || ''));
     const when = nodeWhen(it);
@@ -2042,6 +1877,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
         const row = el('div', 'bd-attn-row ' + (isStall ? 'stall' : 'blocked'));
         const sig = laneSignalAt(lane);
         const mins = isStall && sig ? Math.round((viewNow.getTime() - sig.getTime()) / 60000) : 0;
+        row.appendChild(stIcon(isStall ? 'stall' : 'blocked', 'bd-attn-ic'));
         row.appendChild(el('span', 'bd-tag', isStall ? L.boardTagStall(fmtDur(mins)) : L.boardTagBlocked));
         const key = el('span', 'bd-k');
         key.appendChild(linkify(lane.id));
@@ -2147,7 +1983,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
           const cls = (lane.state === 'done' || (cur >= 0 && i < cur)) ? 'done'
             : (i === cur) ? cellClass(lane) : 'pending';
           const cell = el('div', 'bd-cell ' + cls);
-          cell.appendChild(el('span', 'bd-dot'));
+          cell.appendChild(stIcon(cls === 'pending' || cls === 'waiting' ? 'left' : cls, 'bd-dot'));
           if (i === cur && lane.note) cell.appendChild(el('span', 'bd-note', String(lane.note)));
           row.appendChild(cell);
         });
@@ -2502,48 +2338,9 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     return wrap;
   }
 
-  // ---- 완료 효과 ----
-  function sparkleOn(node) {
-    const fr = canvasEl.getBoundingClientRect(), r = node.getBoundingClientRect();
-    const sp = el('span', 'spark');
-    const size = 8 + Math.random() * 10;
-    sp.style.width = sp.style.height = size + 'px';
-    sp.style.left = (r.left - fr.left + Math.random() * r.width - size / 2) + 'px';
-    sp.style.top = (r.top - fr.top + Math.random() * r.height - size / 2) + 'px';
-    canvasEl.appendChild(sp);
-    sp.addEventListener('animationend', () => sp.remove());
-  }
-
-  function burstAt(node) {
-    const fr = canvasEl.getBoundingClientRect(), r = node.getBoundingClientRect();
-    const cx = r.left - fr.left + r.width / 2, cy = r.top - fr.top + r.height / 2;
-    const colors = ['#34d399', '#a7f3d0', '#fbbf24', '#fff', '#c4b5fd'];
-    for (let i = 0; i < 28; i++) {
-      const p = el('span', 'burst');
-      const a = (Math.PI * 2 * i) / 28 + Math.random() * .3;
-      const dist = 40 + Math.random() * 60;
-      p.style.left = (cx - 4) + 'px';
-      p.style.top = (cy - 4) + 'px';
-      p.style.background = colors[i % colors.length];
-      p.style.setProperty('--dx', Math.cos(a) * dist + 'px');
-      p.style.setProperty('--dy', Math.sin(a) * dist + 'px');
-      canvasEl.appendChild(p);
-      p.addEventListener('animationend', () => p.remove());
-    }
-    for (let i = 0; i < 8; i++) setTimeout(() => sparkleOn(node), i * 60);
-  }
-
-  // ---- 완료 효과 ----
-  // 직전 렌더와 견줘 새로 done 이 된 노드에 효과를 낸다. 재로드 뒤 첫 렌더는 sessionStorage 의 기록과 견준다.
+  // 새로고침 뒤 첫 렌더는 입장 애니메이션을 다시 재생하지 않는다.
   const saved = prevStates != null ? prevStates : store.get(KEY + ':states');
   if (saved && prevStates == null) body.classList.add('no-entrance');
-
-  if (saved && !reduce && !glassTheme()) {
-    items.filter(it => it.state === 'done' && saved[it.id] !== 'done').forEach(it => {
-      const node = canvasEl.querySelector('.fnode[data-id="' + it.id + '"] > .node');
-      if (node) burstAt(node);
-    });
-  }
 
   const states = Object.assign({}, saved || {});
   items.forEach(it => { states[it.id] = it.state; });
@@ -2591,10 +2388,10 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   RENDER = {
     a() {
       const strip = items.filter(i => i.state !== 'side');
-      const group = (label, list, cls, open) => !list.length ? '' : `<details data-g="${cls}"${gOpen(cls, open) ? ' open' : ''}><summary><span class="cx-dot ${cls}"></span>${label} ${list.length}</summary><ul>${list.map(i => `<li>${esc(i.title)}${i.doneAt ? ` <span class="cx-muted">· ${fmtClock(toDate(i.doneAt), viewNow)}</span>` : i.estimate != null ? ` <span class="cx-muted">· ${fmtDur(i.estimate)}</span>` : ''}</li>`).join('')}</ul></details>`;
+      const group = (label, list, cls, open) => !list.length ? '' : `<details data-g="${cls}"${gOpen(cls, open) ? ' open' : ''}><summary>${stIconHTML(cls, 'cx-dot')}${label} ${list.length}</summary><ul>${list.map(i => `<li>${esc(i.title)}${i.doneAt ? ` <span class="cx-muted">· ${fmtClock(toDate(i.doneAt), viewNow)}</span>` : i.estimate != null ? ` <span class="cx-muted">· ${fmtDur(i.estimate)}</span>` : ''}</li>`).join('')}</ul></details>`;
       const land = vst.oe === 'land';
       return `<div class="cx-head"><div>${pill}<div class="cx-title">${keyHtml} ${esc(data.title)}</div></div><div class="cx-count"><b>${doneList.length}/${total}</b>${L.countDone}${data.eta ? `<br>${etaHtml}` : ''}</div></div>
-        <div class="ca-strip">${strip.map(i => `<div class="st ${i.state}"><span class="nd">${i.state === 'done' || i.state === 'blocked' ? NODE_ICON[i.state] : ''}</span><small>${esc(i.label)}</small></div>`).join('')}</div>
+        <div class="ca-strip">${strip.map(i => `<div class="st ${i.state}">${stIconHTML(i.state, 'nd')}<small>${esc(i.label)}</small></div>`).join('')}</div>
         ${sideList.length ? `<div class="ca-side">${L.tally.side} ${sideList.map(i => `<span>${esc(i.label)}</span>`).join('')}</div>` : ''}
         <div class="ca-body">${nowCard()}<div class="ca-rest">${group(L.tally.done, doneList, 'done', land)}${group(L.tally.side, sideList, 'side', land)}${group(L.tally.left, leftList, 'left', land)}</div></div>`;
     },
@@ -2604,8 +2401,8 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
         const tm = i.state === 'done' ? (i.doneAt ? fmtClock(toDate(i.doneAt), viewNow) : '')
           : i.state === 'now' ? (i.estimate != null ? L.remainingTime + fmtDur(i.estimate) : '')
           : (i.estimate != null ? fmtDur(i.estimate) : '');
-        if (i === vNow && vst.oe === 'port') return `<li class="now"><span class="cx-dot now"></span>${nowCard()}</li>`;
-        return `<li class="${i.state}"><span class="cx-dot ${i.state}"></span><span>${esc(i.title)}${i.state === 'side' ? `<span class="tag">${L.tally.side}</span>` : ''}</span><span class="tm">${tm}</span></li>`;
+        if (i === vNow && vst.oe === 'port') return `<li class="now">${stIconHTML('now', 'cx-dot')}${nowCard()}</li>`;
+        return `<li class="${i.state}">${stIconHTML(i.state, 'cx-dot')}<span>${esc(i.title)}${i.state === 'side' ? `<span class="tag">${L.tally.side}</span>` : ''}</span><span class="tm">${tm}</span></li>`;
       };
       return `<div class="cb-top">${pill}<div class="cx-title">${keyHtml} ${esc(data.title)}</div>
           <div class="row"><div class="cx-bar"><span style="width:${pct.toFixed(2)}%"></span></div><span class="cx-count"><b>${doneList.length}/${total}</b></span>${etaHtml}</div></div>
@@ -2630,11 +2427,11 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
               <div class="cx-glass cc-tile"><small>${L.eta}</small><b>${etaViewAt ? fmtClock(etaViewAt, viewNow) : '—'}</b>${etaViewAt && etaViewAt.getTime() < viewNow.getTime() ? L.overdue : ''}</div>
             </div>
             <div class="cc-seg" aria-label="${esc(L.statesLabel)}">${items.map(i => `<span class="${i.state}" title="${esc(i.label)}"></span>`).join('')}</div>
-            <div class="cc-legend">${counts.map(([k, l, a]) => `<span><i class="cx-dot ${k}"></i>${l} ${a.length}</span>`).join('')}</div>
+            <div class="cc-legend">${counts.map(([k, l, a]) => `<span>${stIconHTML(k, 'cx-dot')}${l} ${a.length}</span>`).join('')}</div>
           </div>
           <div>${nowCard()}
-            <div class="cc-chips" role="group" aria-label="${esc(L.stepListLabel)}">${chips.map(([k, l, a]) => `<button type="button" id="cc-${k}" data-k="${k}" aria-pressed="${vst.chip === k}"><i class="cx-dot ${k}"></i>${l} ${a.length}</button>`).join('')}</div>
-            <ul class="cc-list">${(counts.find(c => c[0] === vst.chip) || chips[0] || [, , []])[2].map(i => `<li><i class="cx-dot ${i.state}"></i><span>${esc(i.title)}</span><span>${i.doneAt ? fmtClock(toDate(i.doneAt), viewNow) : (i.estimate != null ? fmtDur(i.estimate) : '')}</span></li>`).join('')}</ul>
+            <div class="cc-chips" role="group" aria-label="${esc(L.stepListLabel)}">${chips.map(([k, l, a]) => `<button type="button" id="cc-${k}" data-k="${k}" aria-pressed="${vst.chip === k}">${stIconHTML(k, 'cx-dot')}${l} ${a.length}</button>`).join('')}</div>
+            <ul class="cc-list">${(counts.find(c => c[0] === vst.chip) || chips[0] || [, , []])[2].map(i => `<li>${stIconHTML(i.state, 'cx-dot')}<span>${esc(i.title)}</span><span>${i.doneAt ? fmtClock(toDate(i.doneAt), viewNow) : (i.estimate != null ? fmtDur(i.estimate) : '')}</span></li>`).join('')}</ul>
           </div>
         </div>`;
     }

@@ -20,7 +20,7 @@ Save it with `python3 <skill-dir>/config.py set hud <value>`. With the `html` di
 Divider, asked right after the session HUD question and only when the display answer is `statusline`. Two choices:
 
 - `off` (recommended): no rule above the line.
-- `on`: a `── progress ───…` rule as the first row above the line, so it reads apart from another status line plugin drawn right above it.
+- `on`: a wordless line of `─` as the first row above the line, so it reads apart from another status line plugin drawn right above it.
 
 Save it with `python3 <skill-dir>/config.py set divider <value>`. With the `band` or `html` display, or outside Claude Code, do not ask it and save nothing: an unset `divider` reads as `off`.
 
@@ -47,17 +47,17 @@ Theme, four choices:
 
 `AskUserQuestion` allows at most four choices, which is why `more themes` and `more fonts` are among them. When the user picks `more themes`, list these in plain text, one line each with its description, and take the theme name as the answer:
 
-- `neon` — cyberpunk neon: near-black violet with cyan, magenta, and fluorescent yellow.
-- `synthwave` — 80s sunset: deep violet under a pink-and-orange gradient.
-- `matrix` — green terminal: monochrome green on black, every glyph monospaced.
-- `nord` — calm arctic: muted northern palette, easy on the eyes over a long session.
-- `paper` — warm paper, light: cream stock with a serif heading, reads like a document.
-- `sakura` — cherry blossom, light: pink light theme with a handwritten heading.
-- `ink` — monochrome: pure white on pure black; states are told apart by fill, outline, and hatching instead of color.
+- `neon` — cyberpunk neon: near-black violet backdrop with cyan and magenta glows.
+- `synthwave` — 80s sunset: deep violet backdrop with purple and pink glows.
+- `matrix` — green terminal: black backdrop with green glows.
+- `nord` — calm arctic: slate backdrop with muted blue glows, easy on the eyes over a long session.
+- `paper` — warm paper, light: cream backdrop with amber glows.
+- `sakura` — cherry blossom, light: pale pink backdrop with pink glows.
+- `ink` — monochrome: black backdrop with gray glows.
 
 Heading font, four choices:
 
-- `default` (recommended): the heading font the theme already uses.
+- `default` (recommended): Pretendard, the font all nine themes share.
 - `pretendard`: clean sans, tight.
 - `do-hyeon`: bold display sans, tight.
 - `more fonts`: show the rest by name.

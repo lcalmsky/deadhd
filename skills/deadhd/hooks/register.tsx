@@ -22,12 +22,9 @@ const STATUS_COLS = 240
  */
 const HINT_INSET = 4
 /** Cells the progress bar draws; `done/total` is rounded onto them. */
-const BAR_CELLS = 6
-const SEP = ' · '
+const BAR_CELLS = 12
+const SEP = ' │ '
 const OPEN_TIMEOUT_MS = 15000
-
-/** The mark both lines open with, so a folded row names no command. */
-const STATUS_MARK = '◆'
 
 /** With no state file and no config the session draws in this view, as render.py decides too. */
 export const DEFAULT_VIEW: DeadhdView = 'html'
@@ -45,86 +42,22 @@ export const EMPTY_HUD: DeadhdHud = {
 
 const VIEWS: readonly DeadhdView[] = ['html', 'band', 'statusline']
 
-/** The theme keys a piece may name; `plain` leaves the text the person's own color. */
-export type Tone =
-  | 'plain'
-  | Extract<
-      ThemeKey,
-      | 'claude'
-      | 'permission'
-      | 'text'
-      | 'success'
-      | 'subtle'
-      | 'planMode'
-      | 'warning'
-      | 'error'
-      | 'suggestion'
-      | 'inactive'
-      | 'autoAccept'
-      | 'merged'
-      | 'ide'
-      | 'remember'
-    >
+/** The theme keys a piece may name: the four the terminal rule allows. */
+export type Tone = Extract<ThemeKey, 'text' | 'subtle' | 'error' | 'warning'>
 
 /**
  * One drawn piece of a line: `text` is what shows, `tone` what colors it, and
- * `href` the address the piece links to when it has one. `background` paints a
- * block behind the piece and `color` stands in for its tone there. `chip` marks
- * a piece of a field drawn with an icon cell.
+ * `href` the address the piece links to when it has one.
  */
 export type Segment = {
   text: string
   tone: Tone
   bold?: boolean
   href?: string
-  background?: ThemeKey
-  color?: ThemeKey
-  chip?: boolean
 }
 
 /** One field of a line: its pieces drawn side by side, with a gap before the next field. */
 type Field = { tag: string; parts: Segment[] }
-
-/**
- * The fields drawn with their leading glyph alone on a colored cell. The line's
- * own mark, its progress and its title are drawn plain; every other field a
- * line can carry is one of these.
- */
-const CHIP_FIELDS: ReadonlySet<string> = new Set([
-  'current',
-  'next',
-  'eta',
-  'etaBand',
-  'ago',
-  'agoQuiet',
-  'stuck',
-  'left',
-  'leftCount',
-  'allDone',
-  'pr',
-  'blocked',
-  'ask',
-  'background',
-  'compacted',
-  'session',
-  'tool',
-])
-
-const isChip = (tag: string): boolean => CHIP_FIELDS.has(tag)
-
-/** Cells a chip's glyph cell keeps before the glyph, and after it. */
-const CHIP_PAD = 1
-
-/** The theme key a cell is painted with: a quiet tone borrows the key its inverse words read on. */
-const cellBacking = (tone: Tone): ThemeKey => (tone === 'subtle' ? 'inactive' : tone === 'plain' ? 'text' : tone)
-
-/** The glyph a chip field opens with, a trailing emoji selector included. */
-const leadingGlyph = (text: string): string => {
-  const points = Array.from(text)
-  const glyph = points[0] ?? ''
-
-  return points[1] === String.fromCodePoint(VS16) ? glyph + points[1] : glyph
-}
 
 const WORDS: Record<
   DeadhdLang,
@@ -158,7 +91,6 @@ const WORDS: Record<
     running: string
     stale: string
     toolRunning: string
-    progress: string
     opened: string
     noPage: string
     openFailed: string
@@ -181,21 +113,20 @@ const WORDS: Record<
     enablePrompt: 'deadhd 스킬로 이 세션의 체크리스트를 띄워 줘.',
     enableQueuedPrompt: 'deadhd 스킬로 이 세션의 체크리스트를 띄워 줘. 이 요청은 앞 작업이 도는 동안 켜기 버튼으로 예약됐어. 그 작업이 끝나 남은 일이 없으면 켜지 말고 한 줄로만 알려 줘.',
     enableSent: '체크리스트를 켜 달라고 보냈어요',
-    enableWaiting: '지금 작업이 끝나면 체크리스트를 켤게요. 남은 일이 없으면 켜지 않아요',
-    enableQueued: '이미 켜 달라고 보냈어요. 지금 작업이 끝나면 실행돼요',
+    enableWaiting: '지금 작업이 끝나면 체크리스트를 켤게요',
+    enableQueued: '이미 요청했고 지금 작업이 끝나면 실행돼요',
     enableFailed: '체크리스트를 켜 달라고 보내지 못했어요',
     folded: '밴드를 접었어요',
     unfolded: '밴드를 펼쳤어요',
     statusFolded: '상태줄을 접었어요',
     statusUnfolded: '상태줄을 펼쳤어요',
-    bandOnly: '지금은 밴드 모드가 아니에요. /deadhd setup 에서 밴드를 고르면 보여요.',
-    statusOnly: '지금은 상태줄 모드가 아니에요. /deadhd setup 에서 상태줄을 고르면 보여요.',
+    bandOnly: '밴드 모드는 /deadhd setup 에서 고를 수 있어요',
+    statusOnly: '상태줄 모드는 /deadhd setup 에서 고를 수 있어요',
     permission: '권한 승인 대기',
     input: '입력 대기',
     running: '작업 중',
     stale: '낡음',
     toolRunning: '실행 중',
-    progress: '진행',
     opened: 'HTML 페이지를 열었어요',
     noPage: '아직 HTML 페이지가 없어요',
     openFailed: 'HTML 페이지를 열지 못했어요',
@@ -217,52 +148,35 @@ const WORDS: Record<
     enablePrompt: "Show this session's checklist with the deadhd skill.",
     enableQueuedPrompt: "Show this session's checklist with the deadhd skill. This request was queued with the Enable button while the previous work was running. If that work has finished and nothing is left to do, do not turn the checklist on; say so in one line.",
     enableSent: 'Asked Claude to show the checklist.',
-    enableWaiting: 'The checklist will start once the current work finishes, unless nothing is left to do.',
-    enableQueued: 'Already asked. It runs once the current work finishes.',
-    enableFailed: 'Could not ask Claude to show the checklist.',
+    enableWaiting: 'The checklist starts after this work.',
+    enableQueued: 'Already queued to run after this work.',
+    enableFailed: 'Could not ask for the checklist.',
     folded: 'Band collapsed.',
     unfolded: 'Band expanded.',
     statusFolded: 'Collapsed the status line',
     statusUnfolded: 'Expanded the status line',
-    bandOnly: 'The band is not drawn in this view. Choose band with /deadhd setup.',
-    statusOnly: 'The status line is not drawn in this view. Choose statusline with /deadhd setup.',
+    bandOnly: 'Choose the band in /deadhd setup.',
+    statusOnly: 'Pick the status line in /deadhd setup.',
     permission: 'waiting for permission',
     input: 'waiting for input',
     running: 'working',
     stale: 'stale',
     toolRunning: 'running',
-    progress: 'progress',
     opened: 'Opened the HTML.',
     noPage: 'No HTML page yet.',
     openFailed: 'Could not open the HTML',
-    desktopPath: 'Press this path in the Claude desktop app to open the page:',
+    desktopPath: 'Press this path in the Claude app:',
   },
 }
 
-/** The glyph each control draws, the same in both languages; its label names the action. */
-const GLYPHS = {
-  enable: '⏵',
-  open: '⧉',
-  collapse: '−',
-  expand: '+',
-} as const
-
-type Control = keyof typeof GLYPHS
-
-/** The block a control's glyph sits on: the two actions in the accent, the fold in quiet grey. */
-const FACES: Record<Control, { backgroundColor: ThemeKey; color: ThemeKey }> = {
-  enable: { backgroundColor: 'claude', color: 'inverseText' },
-  open: { backgroundColor: 'claude', color: 'inverseText' },
-  collapse: { backgroundColor: 'subtle', color: 'text' },
-  expand: { backgroundColor: 'subtle', color: 'text' },
-}
+type Control = 'enable' | 'open' | 'collapse' | 'expand'
 
 const live = atom({ plugin: 'deadhd', key: 'state' } as const, null)
 const collapsed = atom({ plugin: 'deadhd', key: 'collapsed' } as const, false)
 const shown = atom({ plugin: 'deadhd', key: 'view' } as const, DEFAULT_VIEW)
 /** Whether the config asks the mod to draw the HUD it watches; an unset config reads as on. */
 const hudOn = atom({ plugin: 'deadhd', key: 'hud-on' } as const, true)
-/** Whether the config asks for a rule above the status line; an unset config reads as off. */
+/** Whether the config asks for a rule above the status line; only `divider` `on` turns it on. */
 const dividerOn = atom({ plugin: 'deadhd', key: 'divider-on' } as const, false)
 /** The enable button's mark while its prompt is queued; null when nothing is pending. */
 const asked = atom({ plugin: 'deadhd', key: 'enable-asked' } as const, null)
@@ -375,23 +289,16 @@ export function cellWidth(text: string): number {
   return cells
 }
 
-/** Cells a control takes when drawn: ` glyph ` on its block, the padding included. */
-const buttonCols = (glyph: string): number => cellWidth(glyph) + 2
+/** Cells a control takes when drawn: `[label]` and the space after it. */
+const buttonCols = (label: string): number => cellWidth(`[${label}]`) + 1
 
-/** The colors a Text draws with: what a piece's tone names, or the block it stands on. */
-type Paint = { color?: ThemeKey; backgroundColor?: ThemeKey }
+/** The colors a Text draws with: the theme key a piece's tone names. */
+type Paint = { color?: ThemeKey }
 
-/** The Text props a tone names: the theme key itself, or the text's own color. */
-const paint = (tone: Tone): Paint => (tone === 'plain' ? {} : { color: tone })
+/** The Text props a piece draws with. */
+const look = (part: Segment): Paint => ({ color: part.tone })
 
-/** The Text props a piece draws with: its own color, and the block behind it when it has one. */
-const look = (part: Segment): Paint => {
-  const colors = part.color === undefined ? paint(part.tone) : { color: part.color }
-
-  return part.background === undefined ? colors : { ...colors, backgroundColor: part.background }
-}
-
-/** One control: the glyph alone on its block, the label the name it answers to. */
+/** One control: its label in bold brackets, the label also the name it answers to. */
 const control = (
   { Button, Text }: Pick<Elements['terminal'], 'Button' | 'Text'>,
   which: Control,
@@ -399,15 +306,14 @@ const control = (
   onPress: () => void,
 ): RenderElement => (
   <Button key={which} label={label} plain onPress={onPress}>
-    <Text {...FACES[which]} bold>{` ${GLYPHS[which]} `}</Text>
+    <Text color="text" bold>{`[${label}] `}</Text>
   </Button>
 )
 
 /**
- * One line's segments as drawn elements: each piece a Text of its own, the icon
- * cell on the block its tone names and the words after it bare. A linked piece
- * keeps its Link. The space before the controls is drawn after the line, so the
- * line takes exactly the cells counted for it.
+ * One line's segments as drawn elements: each piece a Text of its own. A linked
+ * piece keeps its Link. The space before the controls is drawn after the line,
+ * so the line takes exactly the cells counted for it.
  */
 const lineElements = (
   ui: Pick<Elements['terminal'], 'Text' | 'Link'>,
@@ -433,6 +339,9 @@ const lineElements = (
 
   return nodes
 }
+
+/** The rule drawn above the status line: `─` across the cells, with no label. */
+const dividerText = (cells: number): string => '─'.repeat(Math.max(0, cells))
 
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -567,53 +476,54 @@ const barParts = (done: number, total: number): Segment[] => {
   const parts: Segment[] = []
 
   if (cells > 0) {
-    parts.push({ text: '▓'.repeat(cells), tone: 'success' })
+    parts.push({ text: '━'.repeat(cells), tone: 'text' })
   }
 
   if (cells < BAR_CELLS) {
-    parts.push({ text: '░'.repeat(BAR_CELLS - cells), tone: 'subtle' })
+    parts.push({ text: '━'.repeat(BAR_CELLS - cells), tone: 'subtle' })
   }
 
   return parts
 }
 
-/** The glyph and color a marked step carries: work running in parallel draws its own. */
-const stepMark = (state: string, running: string): Segment =>
-  state === 'side'
-    ? { text: '◐', tone: 'autoAccept' }
-    : { text: running, tone: 'suggestion', bold: true }
-
 /**
- * The piece for the step a line marks, colored and marked by that step's own
- * state. The mark and the label are their own piece so a line too narrow for
- * the whole step gives up the label's words, never the run of time drawn
- * beside them: a duration cut in the middle of its digits reads as another one.
+ * The piece for the step a line marks. The label and the run of time are their
+ * own pieces so a line too narrow for the whole step gives up the label's words,
+ * never the run of time drawn beside them: a duration cut in the middle of its
+ * digits reads as another one.
  */
-const stepField = (step: DeadhdStep, lang: DeadhdLang, now: number, running: string): Field => {
-  const mark = stepMark(step.state, running)
+const stepField = (step: DeadhdStep, lang: DeadhdLang, now: number): Field => {
   const minutes = minutesBetween(step.startedAt, now)
-  const tail = minutes === null ? '' : ` ${since(minutes, lang)}`
-  const label: Segment = { text: `${mark.text} ${step.label}`, tone: mark.tone, bold: mark.bold === true }
 
   return {
     tag: 'current',
-    parts: tail === '' ? [label] : [label, { text: tail, tone: mark.tone, bold: mark.bold === true }],
+    parts:
+      minutes === null
+        ? [{ text: step.label, tone: 'text' }]
+        : [
+            { text: step.label, tone: 'text' },
+            { text: ` ${since(minutes, lang)}`, tone: 'subtle' },
+          ],
   }
 }
 
-/** One session-state piece: the mark, the word for the state, and how long it has lasted. */
+/** One session-state piece: the word for the state and how long it has lasted. */
 const sessionPiece = (
-  mark: string,
   word: string,
-  tone: Tone,
+  wordTone: Tone,
+  tailTone: Tone,
   from: string | null,
   now: number,
   lang: DeadhdLang,
 ): Field => {
   const minutes = minutesBetween(from, now)
-  const tail = minutes === null ? '' : ` ${since(minutes, lang)}`
+  const parts: Segment[] = [{ text: word, tone: wordTone }]
 
-  return { tag: 'session', parts: [{ text: `${mark} ${word}${tail}`, tone, bold: true }] }
+  if (minutes !== null) {
+    parts.push({ text: ` ${since(minutes, lang)}`, tone: tailTone })
+  }
+
+  return { tag: 'session', parts }
 }
 
 /**
@@ -631,20 +541,18 @@ const sessionField = (
   const words = WORDS[lang]
 
   if (state !== null && state.status === 'waiting_permission') {
-    return sessionPiece('⚑', words.permission, 'warning', state.since, now, lang)
+    return sessionPiece(words.permission, 'warning', 'warning', state.since, now, lang)
   }
 
-  // `●`, not the `▶` the run's own current step carries: one row draws both, so
-  // the mark has to say which of the two a reader is looking at.
   if (hud.turnAt !== null) {
-    return sessionPiece('●', words.running, 'suggestion', hud.turnAt, now, lang)
+    return sessionPiece(words.running, 'text', 'subtle', hud.turnAt, now, lang)
   }
 
   // A mod that loaded into a running session watched no turn either way, so the
   // state file's own word for the wait stands where it names one.
   const from = hud.endedAt ?? hud.startedAt ?? (state !== null && state.status === 'idle' ? state.since : null)
 
-  return from === null ? null : sessionPiece('❯', words.input, 'merged', from, now, lang)
+  return from === null ? null : sessionPiece(words.input, 'warning', 'warning', from, now, lang)
 }
 
 /** The tool the main loop called last, or the one it runs now; a subagent's own calls are not its own. */
@@ -654,14 +562,20 @@ const toolField = (hud: DeadhdHud, now: number, lang: DeadhdLang): Field | null 
   }
 
   if (hud.running > 0) {
-    return { tag: 'tool', parts: [{ text: `⚙ ${hud.tool} ${WORDS[lang].toolRunning}`, tone: 'ide', bold: true }] }
+    return { tag: 'tool', parts: [{ text: `${hud.tool} ${WORDS[lang].toolRunning}`, tone: 'text' }] }
   }
 
   const seconds = secondsBetween(hud.toolAt, now)
 
   return seconds === null
     ? null
-    : { tag: 'tool', parts: [{ text: `⚙ ${hud.tool} ${toolAgo(seconds, lang)}`, tone: 'subtle' }] }
+    : {
+        tag: 'tool',
+        parts: [
+          { text: hud.tool, tone: 'text' },
+          { text: ` ${toolAgo(seconds, lang)}`, tone: 'subtle' },
+        ],
+      }
 }
 
 /** The compaction piece: the count the mod watched, the state file's own standing in for its miss. */
@@ -673,7 +587,7 @@ const compactedField = (state: DeadhdState | null, hud: DeadhdHud, lang: DeadhdL
     ? null
     : {
         tag: 'compacted',
-        parts: [{ text: `⇊ ${WORDS[lang].compacted} ${compactions}`, tone: 'remember' }],
+        parts: [{ text: `${WORDS[lang].compacted} ${compactions}`, tone: 'subtle' }],
       }
 }
 
@@ -712,15 +626,12 @@ const hudFields = (
   return fields
 }
 
-/** The mark a line opens with, on its own while the session has nothing else to draw. */
-const markField = (): Field => ({ tag: 'name', parts: [{ text: STATUS_MARK, tone: 'claude', bold: true }] })
-
 /** The band's first row: how far the run has come, and what is on it, then the session's own state. */
 const bandFields = (state: DeadhdState | null, hud: DeadhdHud, now: number): Field[] => {
   const lang = state?.lang ?? 'ko'
 
   return [
-    ...(state === null ? [markField()] : bandRun(state, hud, now)),
+    ...(state === null ? [] : bandRun(state, hud, now)),
     ...hudFields(state, hud, now, lang, false),
   ]
 }
@@ -728,8 +639,8 @@ const bandFields = (state: DeadhdState | null, hud: DeadhdHud, now: number): Fie
 /**
  * Whether the session is working on a checklist it has not finished: the case
  * a behind-age piece is drawn as `낡음` for. It follows the two things the mod
- * already reads as working — the `●` `sessionField` draws for a turn in flight,
- * and the state file's own word for a session the mod loaded into mid-run.
+ * already reads as working — the `작업 중` `sessionField` draws for a turn in
+ * flight, and the state file's own word for a session the mod loaded into mid-run.
  */
 const busyNow = (state: DeadhdState, hud: DeadhdHud): boolean =>
   !state.allDone &&
@@ -739,34 +650,34 @@ const busyNow = (state: DeadhdState, hud: DeadhdHud): boolean =>
 /** The run's own pieces on the band's first row: the progress, the step it marks and the counts. */
 const bandRun = (state: DeadhdState, hud: DeadhdHud, now: number): Field[] => {
   const words = WORDS[state.lang]
-  const fields: Field[] = [markField()]
+  const fields: Field[] = []
 
   if (state.total > 0) {
     fields.push({
       tag: 'bar',
       parts: [
+        { text: `${state.done}/${state.total}`, tone: 'text', bold: true },
+        { text: ' ', tone: 'text' },
         ...barParts(state.done, state.total),
-        { text: ' ', tone: 'plain' },
-        { text: `${state.done}/${state.total}`, tone: 'success', bold: true },
       ],
     })
   }
 
   if (state.current !== null) {
-    fields.push(stepField(state.current, state.lang, now, '▶'))
+    fields.push(stepField(state.current, state.lang, now))
   }
 
   if (state.next !== null) {
     fields.push({
       tag: 'next',
-      parts: [{ text: `› ${words.next} ${state.next.label}`, tone: 'inactive' }],
+      parts: [{ text: `${words.next} ${state.next.label}`, tone: 'subtle' }],
     })
   }
 
   const eta = clockOf(state.eta)
 
   if (eta !== null) {
-    fields.push({ tag: 'etaBand', parts: [{ text: `◷ ${words.eta} ${eta}`, tone: 'planMode' }] })
+    fields.push({ tag: 'etaBand', parts: [{ text: `${words.eta} ${eta}`, tone: 'subtle' }] })
   }
 
   const behind = minutesBetween(state.updatedAt, now)
@@ -780,16 +691,16 @@ const bandRun = (state: DeadhdState, hud: DeadhdHud, now: number): Field[] => {
   if (state.blocked > 0) {
     fields.push({
       tag: 'stuck',
-      parts: [{ text: `✕ ${words.blocked} ${state.blocked}`, tone: 'error', bold: true }],
+      parts: [{ text: `${words.blocked} ${state.blocked}`, tone: 'error' }],
     })
   }
 
   if (state.left > 0) {
-    fields.push({ tag: 'leftCount', parts: [{ text: `☐ ${words.left} ${state.left}`, tone: 'text' }] })
+    fields.push({ tag: 'leftCount', parts: [{ text: `${words.left} ${state.left}`, tone: 'subtle' }] })
   }
 
   if (state.allDone) {
-    fields.push({ tag: 'allDone', parts: [{ text: `✓ ${words.allDone}`, tone: 'success', bold: true }] })
+    fields.push({ tag: 'allDone', parts: [{ text: words.allDone, tone: 'text' }] })
   }
 
   return fields
@@ -805,20 +716,14 @@ const bandAlertFields = (state: DeadhdState): Field[] => {
 
     fields.push({
       tag: 'blocked',
-      parts: [
-        { text: `✕ ${words.blocked}: `, tone: 'error', bold: true },
-        { text: note, tone: 'error', bold: true },
-      ],
+      parts: [{ text: `└ ${words.blocked}: ${note}`, tone: 'error' }],
     })
   }
 
   if (state.stuck !== null && state.stuck.state === 'blocked' && state.stuck.ask !== '') {
     fields.push({
       tag: 'ask',
-      parts: [
-        { text: `✎ ${words.ask}: `, tone: 'warning', bold: true },
-        { text: state.stuck.ask, tone: 'text' },
-      ],
+      parts: [{ text: `${words.ask}: ${state.stuck.ask}`, tone: 'warning' }],
     })
   }
 
@@ -830,7 +735,7 @@ const statusFields = (state: DeadhdState | null, hud: DeadhdHud, now: number): F
   const lang = state?.lang ?? 'ko'
 
   return [
-    ...(state === null ? [markField()] : statusRun(state, hud, now)),
+    ...(state === null ? [] : statusRun(state, hud, now)),
     ...hudFields(state, hud, now, lang, true),
   ]
 }
@@ -841,19 +746,14 @@ const statusRun = (state: DeadhdState, hud: DeadhdHud, now: number): Field[] => 
   const fields: Field[] = []
 
   if (state.total > 0) {
-    // The mark rides in the count's own field, so no separator falls between it
-    // and the count; the bar's cells can go without taking the mark with them.
     fields.push({
       tag: 'count',
       parts: [
-        { text: `${STATUS_MARK} `, tone: 'claude', bold: true },
-        { text: `✓ ${state.done}/${state.total}`, tone: 'success', bold: true },
-        { text: ' ', tone: 'plain' },
+        { text: `${state.done}/${state.total}`, tone: 'text', bold: true },
+        { text: ' ', tone: 'text' },
         ...barParts(state.done, state.total),
       ],
     })
-  } else {
-    fields.push(markField())
   }
 
   const heading = headingParts(state)
@@ -863,30 +763,27 @@ const statusRun = (state: DeadhdState, hud: DeadhdHud, now: number): Field[] => 
   }
 
   if (state.current !== null) {
-    fields.push(stepField(state.current, state.lang, now, '▶'))
+    fields.push(stepField(state.current, state.lang, now))
   }
 
   if (state.pr !== null) {
     fields.push({
       tag: 'pr',
-      parts: [
-        { text: '⎇ ', tone: 'permission' },
-        { text: state.pr.text, tone: 'permission', href: state.pr.href },
-      ],
+      parts: [{ text: state.pr.text, tone: 'text', href: state.pr.href }],
     })
   }
 
   if (state.next !== null) {
     fields.push({
       tag: 'next',
-      parts: [{ text: `› ${words.next} ${state.next.label}`, tone: 'inactive' }],
+      parts: [{ text: `${words.next} ${state.next.label}`, tone: 'subtle' }],
     })
   }
 
   const eta = clockOf(state.eta)
 
   if (eta !== null) {
-    fields.push({ tag: 'eta', parts: [{ text: `◷ ${words.eta} ${eta}`, tone: 'planMode' }] })
+    fields.push({ tag: 'eta', parts: [{ text: `${words.eta} ${eta}`, tone: 'subtle' }] })
   }
 
   const behind = minutesBetween(state.updatedAt, now)
@@ -896,25 +793,23 @@ const statusRun = (state: DeadhdState, hud: DeadhdHud, now: number): Field[] => 
   }
 
   if (state.blocked > 0) {
-    const parts: Segment[] = [
-      { text: `✕ ${words.blocked} ${state.blocked}`, tone: 'error', bold: true },
-    ]
+    const parts: Segment[] = [{ text: `${words.blocked} ${state.blocked}`, tone: 'error' }]
 
     if (state.stuck !== null) {
-      parts.push({ text: `: ${state.stuck.label}`, tone: 'error', bold: true })
+      parts.push({ text: `: ${state.stuck.label}`, tone: 'error' })
     }
 
     fields.push({ tag: 'blocked', parts })
   }
 
   if (state.left > 0) {
-    fields.push({ tag: 'left', parts: [{ text: `☐ ${words.left} ${state.left}`, tone: 'text' }] })
+    fields.push({ tag: 'left', parts: [{ text: `${words.left} ${state.left}`, tone: 'subtle' }] })
   }
 
   if (state.background > 0) {
     fields.push({
       tag: 'background',
-      parts: [{ text: `⇶ ${words.background} ${state.background}`, tone: 'ide' }],
+      parts: [{ text: `${words.background} ${state.background}`, tone: 'subtle' }],
     })
   }
 
@@ -935,7 +830,7 @@ const headingParts = (state: DeadhdState): Segment[] => {
   }
 
   const link = state.keyHref === null ? {} : { href: state.keyHref }
-  const piece: Segment = { text: key, tone: 'permission', bold: true, ...link }
+  const piece: Segment = { text: key, tone: 'text', ...link }
   const body = titleAfterKey(state.title, key)
 
   if (body === null) {
@@ -971,38 +866,28 @@ const updatePiece = (minutes: number, lang: DeadhdLang, busy: boolean): Segment 
   const body = ago(minutes, lang)
 
   if (busy && minutes > 30) {
-    return { text: `⊘ ${WORDS[lang].stale} ${body}`, tone: 'error' }
+    return { text: `${WORDS[lang].stale} ${body}`, tone: 'error' }
   }
 
   if (busy && minutes > 10) {
-    return { text: `⚠ ${body}`, tone: 'warning' }
+    return { text: body, tone: 'warning' }
   }
 
-  return { text: `↻ ${body}`, tone: 'subtle' }
+  return { text: body, tone: 'subtle' }
 }
 
 const fieldWidth = (field: Field): number =>
   field.parts.reduce((cells, part) => cells + cellWidth(part.text), 0)
 
-/** The gap between two fields: a chip's glyph cell spans the air the separator would. */
-const gapOf = (left: Field, right: Field): string =>
-  isChip(left.tag) || isChip(right.tag) ? ' ' : SEP
-
-/** Cells the whole line takes: its pieces, every chip's glyph-cell air and the gaps between fields. */
+/** Cells the whole line takes: its pieces and the separators between fields. */
 const lineWidth = (fields: readonly Field[]): number => {
   let cells = 0
 
   fields.forEach((field, index) => {
     cells += fieldWidth(field)
 
-    if (isChip(field.tag)) {
-      cells += CHIP_PAD * 2
-    }
-
-    const before = fields[index - 1]
-
-    if (before !== undefined) {
-      cells += cellWidth(gapOf(before, field))
+    if (index > 0) {
+      cells += cellWidth(SEP)
     }
   })
 
@@ -1034,7 +919,7 @@ const cutLast = (field: Field, room: number): void => {
 /**
  * Cuts the marked step's label to the cells left once its run of time is kept
  * whole. Too few cells for the label at all leaves the field untouched, so the
- * drop that follows takes the whole step rather than the mark with a bare `…`.
+ * drop that follows takes the whole step rather than the label with a bare `…`.
  */
 const cutStepLabel = (field: Field, room: number): void => {
   const label = field.parts[0]
@@ -1060,8 +945,8 @@ const STUCK_KEEP = 8
  * Brings a line inside `maxCols` cells, giving way in the order the fields can
  * spare it: the title's body first, then what the mod watched of the session by
  * itself (the compaction and background counts, then the last tool), the next step,
- * the band's quiet age piece (`↻`, which goes before the step's label; an age loud
- * enough to warn or read stale keeps the last-write age's own place below), the
+ * the band's quiet age piece (`agoQuiet`, which goes before the step's label; an age
+ * loud enough to warn or read stale keeps the last-write age's own place below), the
  * band's estimate (`etaBand`, which goes just after that quiet age), the
  * second row's blocked label down to the few cells it keeps while an ask sits
  * beside it, then that ask (`ask`, which gives its own sentence away and then
@@ -1074,9 +959,8 @@ const STUCK_KEEP = 8
  * A title that stayed draws the beginning of what it gave away into the cells
  * the dropped fields left, so a line too long to hold it whole shows the title's
  * own words rather than the key alone. What a line must not lose stays: the
- * state the session is in, the mark or command it opens with, and the
- * `done/total` the bar's cells are rounded onto — so a row narrower than those
- * keeps drawing them.
+ * state the session is in and the `done/total` the bar's cells are rounded
+ * onto — so a row narrower than those keeps drawing them.
  */
 const fit = (fields: Field[], maxCols: number): Field[] => {
   const shrink = (tag: string): void => {
@@ -1089,7 +973,7 @@ const fit = (fields: Field[], maxCols: number): Field[] => {
     cutLast(field, maxCols - (lineWidth(fields) - fieldWidth(field)))
   }
 
-  /** The marked step gives its label away alone: the mark and the run's time stay. */
+  /** The marked step gives its label away alone: the run's time stays. */
   const shrinkStep = (tag: string): void => {
     const field = fields.find(one => one.tag === tag)
 
@@ -1141,7 +1025,7 @@ const fit = (fields: Field[], maxCols: number): Field[] => {
       return
     }
 
-    const kept = field.parts.filter(part => !/^[▓░]+$/.test(part.text))
+    const kept = field.parts.filter(part => !/^━+$/.test(part.text))
 
     // The space the bar was drawn behind goes with it.
     field.parts = kept.filter((part, at) => at < kept.length - 1 || part.text.trim() !== '')
@@ -1202,51 +1086,16 @@ const fit = (fields: Field[], maxCols: number): Field[] => {
   return fields.filter(field => field.parts.length > 0)
 }
 
-/**
- * One line's fields as the pieces a drawing lays out, the gaps between fields
- * included. A chip field opens with its glyph on its own cell, one cell of air
- * on each side and the cell painted in the field's tone, then the words after
- * the glyph bare. The two pieces take the cells the glyph's padding did.
- */
+/** One line's fields as the pieces a drawing lays out, the separators included. */
 const flatten = (fields: readonly Field[]): Segment[] => {
   const parts: Segment[] = []
 
   fields.forEach((field, index) => {
-    const before = fields[index - 1]
-
-    if (before !== undefined) {
-      parts.push({ text: gapOf(before, field), tone: 'subtle' })
+    if (index > 0) {
+      parts.push({ text: SEP, tone: 'subtle' })
     }
 
-    const first = field.parts[0]
-
-    if (!isChip(field.tag) || first === undefined) {
-      parts.push(...field.parts)
-
-      return
-    }
-
-    const glyph = leadingGlyph(first.text)
-    const padded = ' '.repeat(CHIP_PAD)
-
-    parts.push({
-      text: `${padded}${glyph}${padded}`,
-      tone: first.tone,
-      bold: true,
-      background: cellBacking(first.tone),
-      color: 'inverseText',
-      chip: true,
-    })
-
-    const rest = first.text.slice(glyph.length)
-
-    if (rest !== '') {
-      parts.push({ ...first, text: rest, chip: true })
-    }
-
-    for (const part of field.parts.slice(1)) {
-      parts.push({ ...part, chip: true })
-    }
+    parts.push(...field.parts)
   })
 
   return parts
@@ -1294,9 +1143,9 @@ export function formatLine(
 }
 
 /**
- * A folded line's one row: the mark and the state the session is in, nothing
- * else. The buttons drawn at the row's end carry the way back to the long line,
- * so the row itself names no command.
+ * A folded line's one row: the state the session is in, nothing else. The
+ * buttons drawn at the row's end carry the way back to the long line, so the
+ * row itself names no command.
  */
 function foldedSegments(
   state: DeadhdState | null,
@@ -1305,14 +1154,7 @@ function foldedSegments(
 ): Segment[] {
   const session = sessionField(state, hud, now, state?.lang ?? 'ko')
 
-  return flatten(session === null ? [markField()] : [markField(), session])
-}
-
-/** The rule drawn above the status line, filled with `─` to `cells` cells. */
-function dividerText(label: string, cells: number): string {
-  const head = `── ${label} `
-
-  return head + '─'.repeat(Math.max(0, cells - cellWidth(head)))
+  return flatten(session === null ? [] : [session])
 }
 
 /** The data file's items in lane·column order; a column the data leaves out follows its lane's last. */
@@ -1809,9 +1651,9 @@ async function refresh($: EngineInterface): Promise<void> {
       await update($, live, () => drawn)
     }
 
-    // The view, the HUD and the divider are re-read every interval, so a change in
-    // the config reaches the lines without a restart; the hooks read these atoms
-    // rather than the file.
+    // The view, the HUD and the divider are re-read every interval, so a change
+    // in the config reaches the lines without a restart; the hooks read these
+    // atoms rather than the file.
     if (previousView !== view) {
       await update($, shown, () => view)
     }
@@ -2056,12 +1898,13 @@ export const register: Register = on => {
     // The two buttons and the space before each are drawn beside the text, so
     // their cells come off the budget the line's own pieces are cut to. The
     // width is the surface's own, which PromptHint's props do not carry. A
-    // session with no state file draws the `⏵` button where `⧉` stands,
-    // and its cells come off the budget just the same.
+    // session with no state file draws the enable button where the open one
+    // stands, and its cells come off the budget just the same.
     const cols = e.viewport?.columns ?? STATUS_COLS
-    const toggle = folded ? GLYPHS.expand : GLYPHS.collapse
-    const opening = 1 + buttonCols(state === null ? GLYPHS.enable : GLYPHS.open)
-    const room = Math.max(0, cols - HINT_INSET - opening - (1 + buttonCols(toggle)))
+    const openLabel = state === null ? words.enable : words.open
+    const toggleLabel = folded ? words.expand : words.collapse
+    const buttons = 1 + buttonCols(openLabel) + buttonCols(toggleLabel)
+    const room = Math.max(0, cols - HINT_INSET - buttons)
 
     if (room > 0) {
       widths.status = room
@@ -2073,7 +1916,7 @@ export const register: Register = on => {
     const ui = $.ui.resolve(e)
     const { Box, Text } = ui
     // A rule above the line keeps it apart from another plugin's status line drawn above it.
-    const rule = (await read($, dividerOn)) ? dividerText(words.progress, cols - HINT_INSET) : null
+    const rule = (await read($, dividerOn)) ? dividerText(cols - HINT_INSET) : null
     const open = (): void => {
       void openText($, state).then(message => $.ui.toast(message))
     }
@@ -2085,7 +1928,7 @@ export const register: Register = on => {
         ? []
         : [
             <Box key="divider">
-              <Text {...paint('subtle')}>{rule}</Text>
+              <Text color="subtle">{rule}</Text>
             </Box>,
           ]),
       <Box key="line">
@@ -2155,10 +1998,10 @@ export const register: Register = on => {
     }
 
     const now = await $.clock.now()
-    // A session with no state file draws the `⏵` button where `⧉` stands,
-    // and its cells come off the line's budget just the same.
+    // A session with no state file draws the enable button where the open one
+    // stands, and its cells come off the line's budget just the same.
     const controls =
-      buttonCols(GLYPHS.collapse) + 1 + (1 + buttonCols(state === null ? GLYPHS.enable : GLYPHS.open))
+      1 + buttonCols(state === null ? words.enable : words.open) + buttonCols(words.collapse)
     const room = Math.max(0, e.props.bodyColumns - controls)
 
     if (room > 0) {

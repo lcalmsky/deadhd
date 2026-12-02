@@ -32,7 +32,7 @@
   --count-end: #059669;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:where(:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sakura"])) {
     --bg: #07080d;
     --bg-2: #0d0f18;
     --card: rgba(22,25,38,.72);
@@ -57,102 +57,7 @@
   --glow-a: rgba(16,185,129,.22); --glow-b: rgba(139,92,246,.20); --glow-c: rgba(245,158,11,.14);
   --count-end: #a7f3d0;
 }
-:root[data-theme="neon"] {
-  --bg: #07000f; --bg-2: #120424; --card: rgba(28,8,52,.72); --card-line: rgba(255,43,214,.18);
-  --ink: #f5f0ff; --ink-2: #c9b8ee; --ink-3: #7e6ca9;
-  --done: #00e5ff; --done-2: #7af4ff; --done-deep: #0097b2;
-  --now: #ff2bd6; --now-2: #ff7ae6; --now-deep: #c4009f; --now-hi: #ff7ae6;
-  --side: #e8ff00; --side-hi: #c9b8ee; --left: #4a3a6a;
-  --blocked: #ff3b5c; --blocked-2: #ff7a8e; --blocked-deep: #d10032;
-  --track: color-mix(in srgb, var(--ink) 9%, transparent);
-  --scroll: color-mix(in srgb, var(--ink) 22%, transparent);
-  --scroll-hover: color-mix(in srgb, var(--ink) 38%, transparent);
-  --glow-a: rgba(0,229,255,.22); --glow-b: rgba(255,43,214,.22); --glow-c: rgba(232,255,0,.10);
-  --tip: #7af4ff; --count-end: #7af4ff;
-}
-:root[data-theme="synthwave"] {
-  --bg: #1a0b2e; --bg-2: #241040; --card: rgba(46,20,78,.7); --card-line: rgba(255,110,199,.16);
-  --ink: #fff1fb; --ink-2: #e3b8dd; --ink-3: #9a74a8;
-  --done: #2de2e6; --done-2: #8ff3f5; --done-deep: #139ea2;
-  --now: #ff9f1c; --now-2: #ffc36b; --now-deep: #e8590c; --now-hi: #ffc36b;
-  --side: #ff6ec7; --side-hi: #e3b8dd; --left: #5b3f7a;
-  --blocked: #ff1f5a; --blocked-2: #ff6b91; --blocked-deep: #c2003c;
-  --track: color-mix(in srgb, var(--ink) 9%, transparent);
-  --scroll: color-mix(in srgb, var(--ink) 22%, transparent);
-  --scroll-hover: color-mix(in srgb, var(--ink) 38%, transparent);
-  --glow-a: rgba(255,110,199,.26); --glow-b: rgba(255,159,28,.20); --glow-c: rgba(45,226,230,.14);
-  --tip: #8ff3f5; --count-end: #8ff3f5;
-}
-:root[data-theme="matrix"] {
-  --bg: #000000; --bg-2: #020a03; --card: rgba(0,20,6,.78); --card-line: rgba(0,255,65,.16);
-  --ink: #c8ffd0; --ink-2: #6fdc84; --ink-3: #338444;
-  --done: #00ff41; --done-2: #7dff9b; --done-deep: #00a82b;
-  --now: #d4ff00; --now-2: #ecff7a; --now-deep: #9ab800; --now-hi: #ecff7a;
-  --side: #00c8ff; --side-hi: #6fdc84; --left: #1f4a29;
-  --blocked: #ff3030; --blocked-2: #ff7a7a; --blocked-deep: #b80000;
-  --track: color-mix(in srgb, var(--ink) 9%, transparent);
-  --scroll: color-mix(in srgb, var(--ink) 22%, transparent);
-  --scroll-hover: color-mix(in srgb, var(--ink) 38%, transparent);
-  --glow-a: rgba(0,255,65,.16); --glow-b: rgba(0,255,65,.08); --glow-c: rgba(212,255,0,.06);
-  --tip: #7dff9b; --count-end: #7dff9b;
-}
-:root[data-theme="nord"] {
-  --bg: #242933; --bg-2: #2e3440; --card: rgba(59,66,82,.72); --card-line: rgba(216,222,233,.08);
-  --ink: #eceff4; --ink-2: #d8dee9; --ink-3: #8a93a6;
-  --done: #a3be8c; --done-2: #c3d9ae; --done-deep: #7f9a68;
-  --now: #ebcb8b; --now-2: #f3dcae; --now-deep: #d08770; --now-hi: #f3dcae;
-  --side: #b48ead; --side-hi: #d8dee9; --left: #4c566a;
-  --blocked: #bf616a; --blocked-2: #d98d94; --blocked-deep: #a1444d;
-  --track: color-mix(in srgb, var(--ink) 9%, transparent);
-  --scroll: color-mix(in srgb, var(--ink) 22%, transparent);
-  --scroll-hover: color-mix(in srgb, var(--ink) 38%, transparent);
-  --glow-a: rgba(136,192,208,.16); --glow-b: rgba(180,142,173,.14); --glow-c: rgba(235,203,139,.08);
-  --tip: #c3d9ae; --count-end: #c3d9ae;
-}
-:root[data-theme="paper"] {
-  --bg: #fbf6ea; --bg-2: #f3ecdb; --card: rgba(255,252,244,.85); --card-line: rgba(80,60,30,.12);
-  --ink: #2b2520; --ink-2: #5c5247; --ink-3: #7a7061;
-  --done: #2f855a; --done-2: #48bb78; --done-deep: #22543d;
-  --now: #dd6b20; --now-2: #f6ad55; --now-deep: #c05621; --now-hi: #f6ad55;
-  --side: #6b46c1; --side-hi: #5c5247; --left: #c9bfae;
-  --blocked: #c53030; --blocked-2: #fc8181; --blocked-deep: #9b2c2c;
-  --track: color-mix(in srgb, var(--ink) 9%, transparent);
-  --scroll: color-mix(in srgb, var(--ink) 22%, transparent);
-  --scroll-hover: color-mix(in srgb, var(--ink) 38%, transparent);
-  --glow-a: rgba(246,173,85,.16); --glow-b: rgba(107,70,193,.08); --glow-c: rgba(47,133,90,.10);
-  --tip: #48bb78; --count-end: #22543d;
-}
-:root[data-theme="sakura"] {
-  --bg: #fff5f8; --bg-2: #ffe9f0; --card: rgba(255,255,255,.8); --card-line: rgba(214,51,108,.12);
-  --ink: #3d1f2b; --ink-2: #7a4a5c; --ink-3: #9d6076;
-  --done: #e64980; --done-2: #f783ac; --done-deep: #c2255c;
-  --now: #f59f00; --now-2: #ffd43b; --now-deep: #e67700; --now-hi: #ffd43b;
-  --side: #7950f2; --side-hi: #7a4a5c; --left: #e2c6d0;
-  --blocked: #d9480f; --blocked-2: #ff8a50; --blocked-deep: #b8380a;
-  --track: color-mix(in srgb, var(--ink) 9%, transparent);
-  --scroll: color-mix(in srgb, var(--ink) 22%, transparent);
-  --scroll-hover: color-mix(in srgb, var(--ink) 38%, transparent);
-  --glow-a: rgba(247,131,172,.22); --glow-b: rgba(121,80,242,.10); --glow-c: rgba(255,212,59,.14);
-  --tip: #f783ac; --count-end: #c2255c;
-}
-:root[data-theme="ink"] {
-  --bg: #000; --bg-2: #000; --card: rgba(255,255,255,.035); --card-line: rgba(255,255,255,.16);
-  --ink: #fff; --ink-2: #cfcfcf; --ink-3: #8a8a8a;
-  --done: #fff; --done-2: #fff; --done-deep: #dcdcdc;
-  --now: #fff; --now-2: #fff; --now-deep: #e8e8e8; --now-hi: #fff;
-  --side: #a0a0a0; --side-hi: #d0d0d0; --left: #3a3a3a;
-  --blocked: #fff; --blocked-2: #fff; --blocked-deep: #dcdcdc;
-  --track: rgba(255,255,255,.1); --scroll: rgba(255,255,255,.22); --scroll-hover: rgba(255,255,255,.4);
-  --glow-a: rgba(255,255,255,.06); --glow-b: rgba(255,255,255,.04); --glow-c: rgba(255,255,255,.05);
-  --tip: #fff; --count-end: #fff;
-}
-[data-theme="neon"] body { --f-head: "Black Han Sans"; }
-[data-theme="synthwave"] body { --f-head: "Do Hyeon"; }
-[data-theme="matrix"] body { --f-body: var(--f-mono); --f-head: var(--f-mono); }
-[data-theme="paper"] body { --f-head: "Gowun Batang"; }
-[data-theme="sakura"] body { --f-head: "Gaegu"; }
-[data-theme="ink"] body { --f-head: "Do Hyeon"; --head-w: 400; --head-ls: -.04em; }
-
+[data-theme] body { --f-head:"Pretendard Variable",Pretendard,-apple-system,sans-serif; --f-body:"Pretendard Variable",Pretendard,-apple-system,sans-serif; --head-w:700; --head-ls:-.02em; }
 /* 글꼴 프리셋은 테마의 제목 글꼴보다 뒤에 와서 그것을 덮는다 */
 [data-font="pretendard"] body { --f-head: "Pretendard Variable", Pretendard; --head-w: 800; --head-ls: -.03em; }
 [data-font="noto-sans"] body { --f-head: "Noto Sans KR"; --head-w: 900; --head-ls: -.03em; }
@@ -169,10 +74,9 @@
 /* 글꼴 변수의 출발점. 테마별·프리셋별 --f-head 는 이 위에서 덮는다. */
 body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: ui-monospace, "SF Mono", monospace; --head-w: 400; --head-ls: -.01em; }
 
-/* ---------- 유리 판 토큰: system · light · dark ----------
-   이름 있는 테마(neon, ink …)는 위 테마 블록이 이 값을 덮어쓰므로 종전 모양을 지킨다.
-   :root 는 모든 문서에 걸리지만 데이터 속성이 붙은 이름 테마가 더 높은 명시도로 이긴다.
-   컴포넌트는 모두 같은 neutral glass 한 벌을 쓰고, 색은 배경 glow(--glow-1~3)의 블루 한 색뿐이다. */
+/* ---------- 유리 판 토큰: 아홉 테마 공통 ----------
+   다크 판(neon·synthwave·matrix·nord·ink)과 밝은 판(paper·sakura)도 같은 블록의 선택자 목록에
+   들어 있어 유리 값과 상태 색을 물려받는다. 이름 있는 테마 블록은 바탕과 빛 세 색만 덮는다. */
 :root {
   --bg:#EDF1F7;--bg-2:#FFFFFF;
   --glow-1:#5C9CFF;--glow-2:#B9D4FF;--glow-3:#2B74E6;
@@ -199,6 +103,8 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
   --font-mono:ui-monospace,"SF Mono",Menlo,monospace;
   color-scheme:light;
 }
+:root[data-theme="paper"],
+:root[data-theme="sakura"],
 :root[data-theme="light"] {
   --bg:#EDF1F7;--bg-2:#FFFFFF;
   --glow-1:#5C9CFF;--glow-2:#B9D4FF;--glow-3:#2B74E6;
@@ -249,8 +155,14 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
     --card:rgba(255,255,255,.12);--card-line:rgba(255,255,255,.14);
     --track:rgba(255,255,255,.07);--scroll:rgba(255,255,255,.16);--scroll-hover:rgba(255,255,255,.3);
     color-scheme:dark;
+    --done:#34D399;--done-2:#6EE7B7;--done-deep:#10B981;--now:#FBBF24;--now-2:#FDE68A;--now-deep:#F59E0B;--side:#A78BFA;--side-hi:#C4B5FD;--blocked:#F87171;--blocked-2:#FCA5A5;--blocked-deep:#EF4444;--left:#4B5068;--tip:#A7F3D0;--count-end:#A7F3D0;
   }
 }
+:root[data-theme="neon"],
+:root[data-theme="synthwave"],
+:root[data-theme="matrix"],
+:root[data-theme="nord"],
+:root[data-theme="ink"],
 :root[data-theme="dark"] {
   --bg:#0A0D14;--bg-2:#14171F;
   --glow-1:#1D56C4;--glow-2:#0F2A5E;--glow-3:#3C82F0;
@@ -274,19 +186,52 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
   --card:rgba(255,255,255,.12);--card-line:rgba(255,255,255,.14);
   --track:rgba(255,255,255,.07);--scroll:rgba(255,255,255,.16);--scroll-hover:rgba(255,255,255,.3);
   color-scheme:dark;
+  --done:#34D399;--done-2:#6EE7B7;--done-deep:#10B981;--now:#FBBF24;--now-2:#FDE68A;--now-deep:#F59E0B;--side:#A78BFA;--side-hi:#C4B5FD;--blocked:#F87171;--blocked-2:#FCA5A5;--blocked-deep:#EF4444;--left:#4B5068;--tip:#A7F3D0;--count-end:#A7F3D0;
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  :root, :root[data-theme="light"] { --glass-hi:#FFFFFF; --glass-lo:#FFFFFF; --part-hi:#F2F4F6; --part-lo:#F2F4F6; }
-  :root[data-theme="dark"] { --glass-hi:#1C1F28; --glass-lo:#1C1F28; --part-hi:#2A2B31; --part-lo:#2A2B31; }
+  :root, :root[data-theme="light"], :root[data-theme="paper"], :root[data-theme="sakura"] { --glass-hi:#FFFFFF; --glass-lo:#FFFFFF; --part-hi:#F2F4F6; --part-lo:#F2F4F6; }
+  :root[data-theme="dark"], :root[data-theme="neon"], :root[data-theme="synthwave"], :root[data-theme="matrix"], :root[data-theme="nord"], :root[data-theme="ink"] { --glass-hi:#1C1F28; --glass-lo:#1C1F28; --part-hi:#2A2B31; --part-lo:#2A2B31; }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) { --glass-hi:#1C1F28; --glass-lo:#1C1F28; --part-hi:#2A2B31; --part-lo:#2A2B31; }
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root, :root[data-theme="light"] { --glass-hi:#FFFFFF; --glass-lo:#FFFFFF; --part-hi:#F2F4F6; --part-lo:#F2F4F6; }
-  :root[data-theme="dark"] { --glass-hi:#1C1F28; --glass-lo:#1C1F28; --part-hi:#2A2B31; --part-lo:#2A2B31; }
+  :root, :root[data-theme="light"], :root[data-theme="paper"], :root[data-theme="sakura"] { --glass-hi:#FFFFFF; --glass-lo:#FFFFFF; --part-hi:#F2F4F6; --part-lo:#F2F4F6; }
+  :root[data-theme="dark"], :root[data-theme="neon"], :root[data-theme="synthwave"], :root[data-theme="matrix"], :root[data-theme="nord"], :root[data-theme="ink"] { --glass-hi:#1C1F28; --glass-lo:#1C1F28; --part-hi:#2A2B31; --part-lo:#2A2B31; }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) { --glass-hi:#1C1F28; --glass-lo:#1C1F28; --part-hi:#2A2B31; --part-lo:#2A2B31; }
   }
+}
+
+
+/* ---- 이름 있는 테마: 바탕과 배경 빛 세 색만 남긴다. 유리 · 상태 값은 위 공통 판이 물려준다.
+   선택자 명시도는 공통 판과 같고 파일 뒤에 있어 --bg 와 glow 값이 이긴다. ---- */
+:root[data-theme="neon"] {
+  --bg:#07000F;
+  --glow-1:#0E7C9A;--glow-2:#3A0F5E;--glow-3:#8A1F7A;--glow-a:#0E7C9A;--glow-b:#3A0F5E;--glow-c:#8A1F7A;
+}
+:root[data-theme="synthwave"] {
+  --bg:#1A0B2E;
+  --glow-1:#7A2E8E;--glow-2:#2A1250;--glow-3:#C2185B;--glow-a:#7A2E8E;--glow-b:#2A1250;--glow-c:#C2185B;
+}
+:root[data-theme="matrix"] {
+  --bg:#000000;
+  --glow-1:#0F6B2E;--glow-2:#052A12;--glow-3:#1E8F3E;--glow-a:#0F6B2E;--glow-b:#052A12;--glow-c:#1E8F3E;
+}
+:root[data-theme="nord"] {
+  --bg:#242933;
+  --glow-1:#4C6A88;--glow-2:#2E3440;--glow-3:#5E81AC;--glow-a:#4C6A88;--glow-b:#2E3440;--glow-c:#5E81AC;
+}
+:root[data-theme="ink"] {
+  --bg:#000000;
+  --glow-1:#2A2D33;--glow-2:#15171B;--glow-3:#3A3E46;--glow-a:#2A2D33;--glow-b:#15171B;--glow-c:#3A3E46;
+}
+:root[data-theme="paper"] {
+  --bg:#FBF6EA;
+  --glow-1:#E8C98F;--glow-2:#F3E3C0;--glow-3:#D9A95B;--glow-a:#E8C98F;--glow-b:#F3E3C0;--glow-c:#D9A95B;
+}
+:root[data-theme="sakura"] {
+  --bg:#FFF5F8;
+  --glow-1:#F7A8C4;--glow-2:#FFD6E4;--glow-3:#E64980;--glow-a:#F7A8C4;--glow-b:#FFD6E4;--glow-c:#E64980;
 }

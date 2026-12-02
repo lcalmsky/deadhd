@@ -216,7 +216,18 @@ share_im() {
   base=${base#deadhd-}
   slug=$(printf '%s' "$base" | tr '[:upper:]' '[:lower:]' \
     | sed -e 's/[^a-z0-9-]/-/g' -e 's/--*/-/g' -e 's/^-//' -e 's/-$//')
-  name="deadhd-$slug"
+  if [ -z "$slug" ] || [ "$slug" != "$base" ]; then
+    short_hash=$(printf '%s' "$base" | shasum -a 1 2>/dev/null | cut -c1-6)
+    if [ -z "$short_hash" ]; then
+      short_hash=$(printf '%s' "$base" | sha1sum 2>/dev/null | cut -c1-6)
+    fi
+    if [ -z "$short_hash" ]; then
+      short_hash=$(printf '%s' "$base" | python3 -c 'import hashlib,sys; print(hashlib.sha1(sys.stdin.buffer.read()).hexdigest()[:6])')
+    fi
+    name="deadhd-${slug:-x}-$short_hash"
+  else
+    name="deadhd-$slug"
+  fi
 
   share_err_file=$(mktemp)
   trap 'rm -f "$share_err_file"' EXIT

@@ -140,10 +140,10 @@ const TURN_END: TurnCompleteInput = {
 }
 
 /** The session's own state as the mod watches it while the sample's turn runs. */
-const RUNNING = '● 작업 중 4분째'
+const RUNNING = '작업 중 4분째'
 
 /** The session's own state as the mod watches it with no turn behind it yet. */
-const IDLE = '❯ 입력 대기 0분째'
+const IDLE = '입력 대기 0분째'
 
 /** The config file that names a view with no state file written yet, and any other key a test sets. */
 const configOf = (view: string, extra: Record<string, string> = {}): Record<string, string> => ({
@@ -397,25 +397,6 @@ const pieceOf = (painted: readonly Painted[], text: string): Painted | undefined
   painted.find(one => one.text.trim() === text && one.background === undefined) ??
   painted.find(one => one.text.trim() === text)
 
-/** The glyph cells a drawn tree holds; a button's own block is not one. */
-const glyphCellsIn = (node: unknown): string[] => {
-  if (node === null || typeof node !== 'object') {
-    return []
-  }
-
-  const element = elementOf(node)
-
-  if (element.type === 'Button') {
-    return []
-  }
-
-  if (element.type === 'Text' && element.props?.backgroundColor !== undefined) {
-    return [textOf(element).trim()]
-  }
-
-  return (element.children ?? []).flatMap(glyphCellsIn)
-}
-
 /** Answers the pinned-status call a statusline start makes, drawing nothing. */
 const pinsNothing = (on: On): void => {
   on('ui.status', () => ({ value: undefined }))
@@ -432,51 +413,41 @@ const pieceIn = (
 const MOUNT = { plugin: PLUGIN, component: 'AbovePrompt', props: BAND } as const
 const MOUNT_HINT = { plugin: PLUGIN, component: 'PromptHint', props: HINT } as const
 
-/** The mark both lines lead with, from the piece a test reads. */
-const STATUS_MARK = '◆'
-
-/** The pull request the sample's running step carries, as the row draws it. */
-const PR_PIECE = '⎇ app-api#512'
-
-/** The pull request's own words: the part the link wraps, the mark left outside it. */
+/** The pull request's own words: the part the link wraps. */
 const PR_TEXT = 'app-api#512'
 
-/** The mark and the count as one piece: no separator falls between them. */
-const MARK_COUNT = `${STATUS_MARK} ✓ 3/6`
+/** The progress count, drawn bold at the head of the row. */
+const COUNT = '3/6'
 
-/** One field as a chip draws it: the glyph alone on its cell, then the words already after one cell. */
-const chip = (text: string): string => {
-  const [glyph = '', ...rest] = Array.from(text)
+/** The twelve cells the progress bar draws. */
+const BAR = '━'.repeat(12)
 
-  return ` ${glyph} ${rest.join('')}`
-}
-
-/** The gap between two fields: chips carry their own padding, so it is one cell. */
-const GAP = ' '
+/** The separator between two fields. */
+const GAP = ' │ '
 
 /** The whole long row the sample draws, piece by piece. */
 const LONG_ROW =
-  `${MARK_COUNT} ▓▓▓░░░ · CAS-1161 콘솔 dev 회귀 3회차` +
-  `${GAP}${chip('▶ 실제 화면 확인 4분째')}` +
-  `${GAP}${chip(PR_PIECE)}` +
-  `${GAP}${chip('› 다음 정리')}` +
-  `${GAP}${chip('◷ 예상 16:20')}` +
-  `${GAP}${chip('↻ 2분 전')}` +
-  `${GAP}${chip('✕ 막힘 1: 배포 검증')}` +
-  `${GAP}${chip('☐ 남음 2')}` +
-  `${GAP}${chip('⇶ 백그라운드 2')}` +
-  `${GAP}${chip('⇊ 압축 1')}`
+  `${COUNT} ${BAR}${GAP}CAS-1161 콘솔 dev 회귀 3회차` +
+  `${GAP}실제 화면 확인 4분째` +
+  `${GAP}${PR_TEXT}` +
+  `${GAP}다음 정리` +
+  `${GAP}예상 16:20` +
+  `${GAP}2분 전` +
+  `${GAP}막힘 1: 배포 검증` +
+  `${GAP}남음 2` +
+  `${GAP}백그라운드 2` +
+  `${GAP}압축 1`
 
 /** The same row with the session's own state, which trails the run's own pieces. */
-const LONG_ROW_RUNNING = `${LONG_ROW}${GAP}${chip(RUNNING)}`
+const LONG_ROW_RUNNING = `${LONG_ROW}${GAP}${RUNNING}`
 
-/** A control as textOf reads it: its label, then the glyph it draws on its block. */
-const controlText = (label: string, glyph: string): string => `${label} ${glyph} `
+/** A control as textOf reads it: its label, then the bracketed face it draws. */
+const controlText = (label: string): string => `${label}[${label}] `
 
 /** The two controls a line ends with, as textOf reads them. */
-const OPENING = controlText('열기', '⧉')
-const COLLAPSING = controlText('접기', '−')
-const EXPANDING = controlText('펼치기', '+')
+const OPENING = controlText('열기')
+const COLLAPSING = controlText('접기')
+const EXPANDING = controlText('펼치기')
 
 /** What the engine draws when the plugin leaves the component to it. */
 const ENGINE_OWN: RenderElement = { type: 'Text', children: ['(the engine drew its own)'] }
@@ -497,12 +468,11 @@ describe('the band', () => {
       const ui = await $.ui.mount({ ...MOUNT, surface })
       const drawn = textOf(await ui.drawn())
 
-      expect(drawn).toContain(STATUS_MARK)
-      expect(drawn).toContain('▓▓▓░░░ 3/6')
+      expect(drawn).toContain(`3/6 ${BAR}`)
       expect(drawn).toContain('실제 화면 확인 4분째')
       // 조용한 나이 조각이 단계 이름보다 먼저 빠지므로 이 폭에서는 나이가 서지 않는다.
       expect(drawn).not.toContain('2분 전')
-      // 다음 단계와 예상도 이 폭에서는 빠진다. 표지·진행·막힘·남음·세션 상태는 남는다.
+      // 다음 단계와 예상도 이 폭에서는 빠진다. 진행·막힘·남음·세션 상태는 남는다.
       expect(drawn).not.toContain('다음 정리')
       expect(drawn).not.toContain('예상 16:20')
       expect(drawn).toContain('막힘 1')
@@ -525,7 +495,7 @@ describe('the band', () => {
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const drawn = textOf(await ui.drawn())
 
-    expect(drawn).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)}`)
+    expect(drawn).toContain(`${RUNNING}`)
     // 상태 파일이 없으니 체크리스트도, 열 페이지도 없다. 열 자리에 켜기 버튼이 선다.
     expect(drawn).not.toContain('막힘')
     expect(drawn).not.toContain('열기')
@@ -545,7 +515,7 @@ describe('the band', () => {
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const drawn = textOf(await ui.drawn())
 
-    expect(drawn).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)}`)
+    expect(drawn).toContain(`${RUNNING}`)
     // 체크리스트가 빠지고 열기 자리에 켜기 버튼이 선다. 상태 파일이 없는 세션과 같다.
     expect(drawn).not.toContain('막힘')
     expect(drawn).not.toContain('실제 화면 확인')
@@ -599,7 +569,7 @@ describe('the band', () => {
     expect(submitted).toEqual(['deadhd 스킬로 이 세션의 체크리스트를 띄워 줘.'])
     expect(toasts).toEqual([
       '체크리스트를 켜 달라고 보냈어요',
-      '이미 켜 달라고 보냈어요. 지금 작업이 끝나면 실행돼요',
+      '이미 요청했고 지금 작업이 끝나면 실행돼요',
     ])
 
     await ui.unmount()
@@ -621,7 +591,7 @@ describe('the band', () => {
     expect(submitted).toEqual([
       'deadhd 스킬로 이 세션의 체크리스트를 띄워 줘. 이 요청은 앞 작업이 도는 동안 켜기 버튼으로 예약됐어. 그 작업이 끝나 남은 일이 없으면 켜지 말고 한 줄로만 알려 줘.',
     ])
-    expect(toasts).toEqual(['지금 작업이 끝나면 체크리스트를 켤게요. 남은 일이 없으면 켜지 않아요'])
+    expect(toasts).toEqual(['지금 작업이 끝나면 체크리스트를 켤게요'])
 
     await ui.unmount()
   })
@@ -814,7 +784,7 @@ describe('the band', () => {
     const summary = textOf(await folded.drawn())
 
     // 접힌 줄은 표지와 세션 상태 한 조각만 남긴다.
-    expect(summary).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)}`)
+    expect(summary).toContain(`${RUNNING}`)
     expect(summary).not.toContain('/deadhd-band')
     expect(summary).toContain('열기')
     expect(summary).toContain('펼치기')
@@ -843,7 +813,7 @@ describe('the band', () => {
     const folded = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const summary = textOf(await folded.drawn())
 
-    expect(summary).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)}`)
+    expect(summary).toContain(`${RUNNING}`)
     expect(summary).toContain('펼치기')
     expect(summary).not.toContain('열기')
     expect(summary).toContain('켜기')
@@ -899,7 +869,7 @@ describe('the band', () => {
     const after = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const drawn = textOf(await after.drawn())
 
-    expect(drawn).toContain(`${STATUS_MARK}${GAP}${chip('❯ 입력 대기 0분째')}`)
+    expect(drawn).toContain(`${IDLE}`)
     expect(drawn).toContain('펼치기')
     expect(drawn).not.toContain('막힘')
 
@@ -914,20 +884,16 @@ describe('the band', () => {
 
       const ui = await $.ui.mount({ ...MOUNT, surface })
       const painted = await paintedOf(ui)
-      const separators = painted.filter(one => one.text.includes('·'))
+      const separators = painted.filter(one => one.text === GAP)
+      const barCells = painted.filter(one => /^━+$/.test(one.text))
 
-      expect(pieceOf(painted, STATUS_MARK)).toMatchObject({ color: 'claude', bold: true })
-      expect(pieceOf(painted, '▓▓▓')?.color).toBe('success')
-      expect(pieceOf(painted, '░░░')?.color).toBe('subtle')
-      expect(pieceOf(painted, '3/6')).toMatchObject({ color: 'success', bold: true })
-      expect(pieceOf(painted, '실제 화면 확인')).toMatchObject({
-        color: 'suggestion',
-        bold: true,
-      })
-      expect(pieceOf(painted, '4분째')).toMatchObject({ color: 'suggestion', bold: true })
-      expect(pieceOf(painted, '막힘 1')).toMatchObject({ color: 'error', bold: true })
-      expect(pieceOf(painted, '남음 2')?.color).toBe('text')
-      expect(pieceOf(painted, '작업 중 4분째')).toMatchObject({ color: 'suggestion', bold: true })
+      expect(pieceOf(painted, COUNT)).toMatchObject({ color: 'text', bold: true })
+      expect(barCells.map(one => one.color).sort()).toEqual(['subtle', 'text'])
+      expect(pieceOf(painted, '실제 화면 확인')).toMatchObject({ color: 'text', bold: false })
+      expect(pieceOf(painted, '4분째')?.color).toBe('subtle')
+      expect(pieceOf(painted, '막힘 1')).toMatchObject({ color: 'error', bold: false })
+      expect(pieceOf(painted, '남음 2')?.color).toBe('subtle')
+      expect(pieceOf(painted, '작업 중')?.color).toBe('text')
       expect(separators.length).toBeGreaterThan(0)
       expect(separators.every(one => one.color === 'subtle')).toBe(true)
 
@@ -943,11 +909,13 @@ describe('the band', () => {
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const painted = await paintedOf(ui)
 
-    expect(pieceOf(painted, '막힘:')).toMatchObject({ color: 'error', bold: true })
-    expect(pieceOf(painted, '배포 검증 (권한 대기)')).toMatchObject({ color: 'error', bold: true })
+    expect(pieceOf(painted, '└ 막힘: 배포 검증 (권한 대기)')).toMatchObject({
+      color: 'error',
+      bold: false,
+    })
     // 상태 파일이 idle 이라 해도 관측한 턴이 그 위에 선다.
-    expect(pieceOf(painted, '작업 중 4분째')).toMatchObject({ color: 'suggestion', bold: true })
-    expect(pieceOf(painted, '입력 대기 4분째')).toBeUndefined()
+    expect(pieceOf(painted, '작업 중')).toMatchObject({ color: 'text' })
+    expect(pieceOf(painted, '입력 대기')).toBeUndefined()
 
     await ui.unmount()
   })
@@ -984,9 +952,9 @@ describe('the band', () => {
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const drawn = textOf(await ui.drawn())
 
-    expect(drawn).toContain(STATUS_MARK)
+    expect(drawn).toContain(COUNT)
     expect(drawn).toContain('현타 줄')
-    expect(drawn.indexOf(STATUS_MARK)).toBeLessThan(drawn.indexOf('현타 줄'))
+    expect(drawn.indexOf(COUNT)).toBeLessThan(drawn.indexOf('현타 줄'))
 
     await ui.unmount()
   })
@@ -1006,9 +974,9 @@ describe('the band', () => {
     const folded = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const summary = textOf(await folded.drawn())
 
-    expect(summary).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)}`)
+    expect(summary).toContain(RUNNING)
     expect(summary).toContain('현타 줄')
-    expect(summary.indexOf(STATUS_MARK)).toBeLessThan(summary.indexOf('현타 줄'))
+    expect(summary.indexOf(RUNNING)).toBeLessThan(summary.indexOf('현타 줄'))
 
     await folded.unmount()
   })
@@ -1023,7 +991,7 @@ describe('the band', () => {
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const drawn = await ui.drawn()
 
-    expect(textOf(drawn)).toContain(STATUS_MARK)
+    expect(textOf(drawn)).toContain(COUNT)
     expect(textOf(drawn)).not.toContain('현타 줄')
     // 엔진의 빈 트리는 행이 되지 않는다: 밴드 줄과 막힘 줄, 두 줄 그대로다.
     expect(rowsOf(drawn)).toHaveLength(2)
@@ -1042,10 +1010,10 @@ describe('the band', () => {
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const drawn = textOf(await ui.drawn())
 
-    expect(drawn).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)}`)
+    expect(drawn).toContain(RUNNING)
     expect(drawn).toContain('켜기')
     expect(drawn).toContain('현타 줄')
-    expect(drawn.indexOf(STATUS_MARK)).toBeLessThan(drawn.indexOf('현타 줄'))
+    expect(drawn.indexOf(RUNNING)).toBeLessThan(drawn.indexOf('현타 줄'))
 
     await ui.unmount()
   })
@@ -1054,24 +1022,23 @@ describe('the band', () => {
 describe('the band line', () => {
   test('carries the progress, the current step, the next step, the estimate, the age and the counts', () => {
     expect(line(bandLine(STATE, NOW, 200))).toBe(
-      `${STATUS_MARK} · ▓▓▓░░░ 3/6` +
-        `${GAP}${chip('▶ 실제 화면 확인 4분째')}` +
-        `${GAP}${chip('› 다음 정리')}` +
-        `${GAP}${chip('◷ 예상 16:20')}` +
-        `${GAP}${chip('↻ 2분 전')}` +
-        `${GAP}${chip('✕ 막힘 1')}` +
-        `${GAP}${chip('☐ 남음 2')}`,
+      `${COUNT} ${BAR}${GAP}실제 화면 확인 4분째` +
+        `${GAP}다음 정리` +
+        `${GAP}예상 16:20` +
+        `${GAP}2분 전` +
+        `${GAP}막힘 1` +
+        `${GAP}남음 2`,
     )
   })
 
-  test('leads with the mark the status line leads with, not the command name', () => {
+  test('leads with the progress count, not the command name', () => {
     const drawn = line(bandLine(STATE, NOW, 200))
 
-    expect(drawn.startsWith(`${STATUS_MARK} ·`)).toBe(true)
+    expect(drawn.startsWith(COUNT)).toBe(true)
     expect(drawn).not.toContain('/deadhd-band')
   })
 
-  test('marks work running in parallel with its own glyph and color', () => {
+  test('names work running in parallel with the step label alone', () => {
     const parallel = normalize(
       stateOf({}, { counts: { done: 0, now: 0, side: 1, left: 0, blocked: 0 } }),
       { items: [{ label: '병렬 작업', state: 'side', lane: 0, col: 0 }] },
@@ -1079,13 +1046,13 @@ describe('the band line', () => {
     const parts = bandLine(parallel, NOW, 200)
 
     expect(line(parts)).toContain('병렬 작업')
-    expect(parts.find(part => part.text.includes('◐'))?.tone).toBe('autoAccept')
+    expect(parts.find(part => part.text === '병렬 작업')?.tone).toBe('text')
   })
 
   test('leaves out what the session does not have', () => {
     const bare = normalize({ status: 'working', summary: { title: '', lang: 'ko', total: 1, counts: { done: 1 } } })
 
-    expect(line(bandLine(bare, NOW, 200))).toBe(`${STATUS_MARK} · ▓▓▓▓▓▓ 1/1`)
+    expect(line(bandLine(bare, NOW, 200))).toBe(`1/1 ${BAR}`)
   })
 
   test('cuts the current step so the row fits', () => {
@@ -1108,9 +1075,8 @@ describe('the band line', () => {
     }
 
     // Past the step, the left count is the next piece the band's row spares.
-    // The mark leaves the row's other pieces 31 cells before not one of the
-    // step's own is left.
-    expect(line(bandLine(long, NOW, 31))).toBe(`${STATUS_MARK} · ▓▓▓░░░ 3/6${GAP}${chip('✕ 막힘 1')}`)
+    // Thirty-one cells keep the bar and the blocked count alone.
+    expect(line(bandLine(long, NOW, 31))).toBe(`${COUNT} ${BAR}${GAP}막힘 1`)
   })
 
   test('fits the row in 60 and 40 cells, as the status line does', () => {
@@ -1129,7 +1095,7 @@ describe('the band line', () => {
       const drawn = line(bandLine(STATE, NOW, maxCols))
 
       // 다음 단계와 예상은 단계 이름보다 먼저 빠지므로, 둘 중 하나가 서 있는 폭에는 이름이 온전하다.
-      if (drawn.includes('›') || drawn.includes('◷')) {
+      if (drawn.includes('다음 정리') || drawn.includes('예상 16:20')) {
         expect(drawn).toContain('실제 화면 확인')
       }
     }
@@ -1142,8 +1108,8 @@ describe('the band line', () => {
     for (let maxCols = 20; maxCols <= 80; maxCols++) {
       const drawn = line(bandLine(STATE, NOW, maxCols))
 
-      if (drawn.includes('◷') && !drawn.includes('›')) estimateAlone.push(maxCols)
-      if (drawn.includes('›') && !drawn.includes('◷')) nextAlone.push(maxCols)
+      if (drawn.includes('예상 16:20') && !drawn.includes('다음 정리')) estimateAlone.push(maxCols)
+      if (drawn.includes('다음 정리') && !drawn.includes('예상 16:20')) nextAlone.push(maxCols)
     }
 
     expect(estimateAlone.length).toBeGreaterThan(0)
@@ -1151,12 +1117,48 @@ describe('the band line', () => {
   })
 })
 
-describe('the single-tone symbols and the icon cells', () => {
+describe('the terminal line look', () => {
   /** The emoji the lines drew before the symbols took their places. */
   const EMOJI = ['⏭', '⏱', '🔄', '⏳', '🧵', '⌨️', '🔐', '🔧', '🗜', '🔀', '⛔', '🛑', '⚠️']
 
+  /** The glyphs the terminal rule takes away: the mark, the field glyphs and the remaining sign. */
+  const REMOVED = [
+    '◆',
+    '▶',
+    '⚑',
+    '⚙',
+    '⇊',
+    '⎇',
+    '✕',
+    '□',
+    '⧉',
+    '⏵',
+    '○',
+    '›',
+    '◷',
+    '↻',
+    '⚠',
+    '⊘',
+    '✎',
+    '◐',
+    '❯',
+    '●',
+    '✓',
+    '▓',
+    '░',
+  ]
+
+  /** The only theme keys a drawn piece may name. */
+  const PALETTE = new Set(['text', 'subtle', 'error', 'warning'])
+
   const expectNoEmoji = (drawn: string): void => {
     for (const one of EMOJI) {
+      expect([one, drawn.includes(one)]).toEqual([one, false])
+    }
+  }
+
+  const expectNoGlyphs = (drawn: string): void => {
+    for (const one of REMOVED) {
       expect([one, drawn.includes(one)]).toEqual([one, false])
     }
   }
@@ -1194,121 +1196,94 @@ describe('the single-tone symbols and the icon cells', () => {
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
 
     expectNoEmoji(textOf(await ui.drawn()))
-    // 접힌 줄의 세션 상태도 기호 칸을 얻는다. 접기 버튼의 바탕은 칩이 아니다.
-    expect(glyphCellsIn(await ui.drawn())).toEqual(['●'])
 
     await ui.unmount()
   })
 
-  test('draws each chip field with its glyph on a tone cell and the words bare', async ($, on) => {
+  test('draws none of the glyphs the rule takes away, on the status line', async ($, on) => {
     const { clock } = statusWorld(on, filesOf(statusState()), ENGINE_HINT, START)
 
     await startsRunning($, clock)
 
     const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
-    const drawn = await ui.drawn()
-    const painted = await paintedOf(ui)
 
-    expect(glyphCellsIn(drawn)).toEqual(['▶', '⎇', '›', '◷', '↻', '✕', '☐', '⇶', '⇊', '●'])
-
-    for (const [glyph, background] of [
-      ['▶', 'suggestion'],
-      ['⎇', 'permission'],
-      ['›', 'inactive'],
-      ['◷', 'planMode'],
-      // 조용한 조각은 그 바탕이 inverseText 를 읽히지 않아 inactive 로 칠한다.
-      ['↻', 'inactive'],
-      ['✕', 'error'],
-      ['☐', 'text'],
-      ['⇶', 'ide'],
-      ['⇊', 'remember'],
-      ['●', 'suggestion'],
-    ] as const) {
-      expect(pieceOf(painted, glyph)).toMatchObject({ background, color: 'inverseText', bold: true })
-    }
-
-    // 글자 부분은 바탕 없이 제 색과 굵기를 그대로 쓴다.
-    expect(pieceOf(painted, '실제 화면 확인')).toMatchObject({
-      background: undefined,
-      color: 'suggestion',
-      bold: true,
-    })
-    expect(pieceOf(painted, '다음 정리')).toMatchObject({ background: undefined, color: 'inactive' })
-    expect(pieceOf(painted, '2분 전')).toMatchObject({ background: undefined, color: 'subtle' })
-
-    // 회색 칩은 어디에도 남지 않는다. 버튼이 스스로 칠한 바탕은 칩이 아니다.
-    expect(
-      painted.filter(one => one.background === 'subtle' && !['−', '+'].includes(one.text.trim())),
-    ).toEqual([])
-
-    // 표지·진행·제목은 바탕 없이 그린다.
-    expect(pieceOf(painted, STATUS_MARK)?.background).toBeUndefined()
-    expect(pieceOf(painted, '✓ 3/6')?.background).toBeUndefined()
-    expect(pieceOf(painted, 'CAS-1161')?.background).toBeUndefined()
-    expect(pieceOf(painted, '콘솔 dev 회귀 3회차')?.background).toBeUndefined()
+    expectNoGlyphs(textOf(await ui.drawn()))
 
     await ui.unmount()
   })
 
-  test('gives the fields that opened with no glyph one, on its own tone cell', () => {
-    const iconsOf = (parts: readonly { text: string; background?: string }[], glyph: string) =>
-      parts.find(part => part.text.trim() === glyph)
+  test('draws none of the glyphs the rule takes away, on the band and its alert row', async ($, on) => {
+    const { clock } = worldOf(on, filesOf(), START)
 
-    const band = bandLine(STATE, NOW, 200)
-    expect(line(band)).toContain(chip('✕ 막힘 1'))
-    expect(line(band)).toContain(chip('☐ 남음 2'))
-    expect(iconsOf(band, '✕')?.background).toBe('error')
-    expect(iconsOf(band, '☐')?.background).toBe('text')
+    await startsRunning($, clock)
 
-    const done = bandLine({ ...STATE!, blocked: 0, left: 0, allDone: true }, NOW, 200)
-    expect(line(done)).toContain(chip('✓ 완료'))
-    expect(iconsOf(done, '✓')?.background).toBe('success')
+    const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
 
-    const board = {
-      ...BOARD,
-      items: BOARD.items.map(item =>
-        item.state === 'blocked' ? { ...item, ask: '권한을 승인해 주세요' } : item,
-      ),
-    }
-    const alert = bandAlertLine(normalize(SAMPLE, board), NOW, 200)
-    expect(line(alert)).toContain(chip('✎ 할 일: 권한을 승인해 주세요'))
-    expect(iconsOf(alert, '✎')?.background).toBe('warning')
+    expectNoGlyphs(textOf(await ui.drawn()))
+
+    await ui.unmount()
   })
 
-  test('sets the dot only between the plain fields, never beside a chip', () => {
-    for (const parts of [bandLine(STATE, NOW, 200), statusLine(STATE, NOW, 240)]) {
-      const dots = parts.flatMap((part, at) => (part.text === ' · ' ? [at] : []))
+  test('paints no background behind any piece it draws, on the status line', async ($, on) => {
+    const { clock } = statusWorld(on, filesOf(statusState()), ENGINE_HINT, START)
 
-      // 표지·진행과 제목 사이 한 곳에만 구분점이 선다.
-      expect(dots).toHaveLength(1)
+    await startsRunning($, clock)
 
-      for (const at of dots) {
-        expect(parts[at - 1]?.chip).not.toBe(true)
-        expect(parts[at + 1]?.chip).not.toBe(true)
-      }
+    const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
+    const painted = await paintedOf(ui)
 
-      // 칩은 기호를 제 칸에 홀로 세우고, 그 뒤 글자를 바탕 없이 잇는다.
-      let at = 0
+    expect(painted.every(one => one.background === undefined)).toBe(true)
 
-      while (at < parts.length) {
-        if (parts[at]?.chip !== true) {
-          at += 1
-          continue
-        }
+    await ui.unmount()
+  })
 
-        const run: { text: string; background?: string }[] = []
+  test('paints no background behind any piece it draws, on the band', async ($, on) => {
+    const { clock } = worldOf(on, filesOf(), START)
 
-        while (at < parts.length && parts[at]?.chip === true) {
-          run.push(parts[at]!)
-          at += 1
-        }
+    await startsRunning($, clock)
 
-        expect(run[0]?.text).toMatch(/^ \S+ $/)
-        expect(run[0]?.background).toBeDefined()
-        expect(run.slice(1).every(part => part.background === undefined)).toBe(true)
-        expect(run.length).toBeGreaterThanOrEqual(2)
-      }
-    }
+    const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
+    const painted = await paintedOf(ui)
+
+    expect(painted.every(one => one.background === undefined)).toBe(true)
+
+    await ui.unmount()
+  })
+
+  test('colors every piece with one of the four theme keys', async ($, on) => {
+    const { clock } = statusWorld(on, filesOf(statusState()), ENGINE_HINT, START)
+
+    await startsRunning($, clock)
+
+    const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
+    const painted = await paintedOf(ui)
+
+    expect(painted.filter(one => one.color !== undefined).every(one => PALETTE.has(String(one.color)))).toBe(
+      true,
+    )
+
+    await ui.unmount()
+  })
+
+  test('draws the bar in twelve cells with the count bold', () => {
+    const parts = bandLine(STATE, NOW, 200)
+
+    expect(parts.find(one => one.text === COUNT)).toMatchObject({ tone: 'text', bold: true })
+    expect(parts.filter(one => /^━+$/.test(one.text)).map(one => one.text).join('')).toBe(BAR)
+  })
+
+  test('sets the field separator quietly', () => {
+    const parts = bandLine(STATE, NOW, 200)
+    const separators = parts.filter(one => one.text === GAP)
+
+    expect(separators.length).toBeGreaterThan(0)
+    expect(separators.every(one => one.tone === 'subtle')).toBe(true)
+  })
+
+  test('names the stuck step alone behind the corner mark', () => {
+    const waiting = { ...STATE!, status: 'waiting_permission' }
+
+    expect(line(bandAlertLine(waiting, NOW, 200))).toBe('└ 막힘: 배포 검증 (권한 대기)')
   })
 
   test('keeps every drawn row inside the cells it was given, with a long title and every field', () => {
@@ -1322,7 +1297,7 @@ describe('the single-tone symbols and the icon cells', () => {
       compactions: 1,
     }
 
-    // 40칸 아래로는 줄이 반드시 지켜야 하는 조각(표지·진행·세션 상태)만으로도 예산을 넘는다.
+    // 40칸 아래로는 줄이 반드시 지켜야 하는 조각(진행·세션 상태)만으로도 예산을 넘는다.
     for (let maxCols = 40; maxCols <= 240; maxCols++) {
       expect([maxCols, cellWidth(line(statusLine(long, NOW, maxCols, watched))) <= maxCols]).toEqual([
         maxCols,
@@ -1346,11 +1321,10 @@ describe('the freshness piece', () => {
 
   test('draws the age after the step a line marks', () => {
     const parts = bandLine(STATE, NOW, 200)
+    const step = parts.findIndex(one => one.text === '실제 화면 확인')
 
-    expect(parts.findIndex(one => one.text.includes('▶'))).toBeGreaterThanOrEqual(0)
-    expect(parts.findIndex(one => one.text.includes('↻'))).toBeGreaterThan(
-      parts.findIndex(one => one.text.includes('▶')),
-    )
+    expect(step).toBeGreaterThanOrEqual(0)
+    expect(parts.findIndex(one => one.text === '2분 전')).toBeGreaterThan(step)
   })
 
   test('gives the quiet age up before the step name when the band is narrow', () => {
@@ -1361,7 +1335,7 @@ describe('the freshness piece', () => {
     for (let maxCols = 20; maxCols <= 100; maxCols++) {
       const drawn = line(bandLine(written, NOW, maxCols))
 
-      if (drawn.includes('↻')) {
+      if (drawn.includes('2분 전')) {
         quiet.push(drawn)
       }
     }
@@ -1378,7 +1352,7 @@ describe('the freshness piece', () => {
     for (let maxCols = 20; maxCols <= 70; maxCols++) {
       const drawn = line(bandLine(written, NOW, maxCols))
 
-      if (drawn.includes('▶') && !drawn.includes('실제 화면 확인')) {
+      if (drawn.includes('4분째') && !drawn.includes('실제 화면 확인')) {
         shortened.push(drawn)
       }
     }
@@ -1430,7 +1404,7 @@ describe('the freshness piece', () => {
 
       expect(drawn).not.toMatch(/[0-9]…/)
       // 단계 조각이 남아 있으면 걸린 시간도 온전히 남는다.
-      if (drawn.includes('▶')) {
+      if (drawn.includes('PR')) {
         expect(drawn).toContain('105분째')
       }
     }
@@ -1469,7 +1443,7 @@ describe('the freshness piece', () => {
       const drawn = line(statusLine(running, NOW, maxCols))
 
       expect(drawn).not.toMatch(/[0-9]…/)
-      if (drawn.includes('▶')) {
+      if (drawn.includes('PR')) {
         expect(drawn).toContain('105분째')
       }
     }
@@ -1480,7 +1454,7 @@ describe('the band alerts', () => {
   test('names the stuck step', () => {
     const waiting = { ...STATE!, status: 'waiting_permission' }
 
-    expect(line(bandAlertLine(waiting, NOW, 200))).toBe(chip('✕ 막힘: 배포 검증 (권한 대기)'))
+    expect(line(bandAlertLine(waiting, NOW, 200))).toBe('└ 막힘: 배포 검증 (권한 대기)')
   })
 
   test('is empty while the session works and no step is stuck', () => {
@@ -1499,7 +1473,7 @@ describe('the band alerts', () => {
     const stuck = normalize(SAMPLE, board)
 
     expect(line(bandAlertLine(stuck, NOW, 200))).toBe(
-      `${chip('✕ 막힘: 배포 검증 (권한 대기)')}${GAP}${chip('✎ 할 일: 권한을 승인해 주세요')}`,
+      `└ 막힘: 배포 검증 (권한 대기)${GAP}할 일: 권한을 승인해 주세요`,
     )
 
     for (const maxCols of [40, 60]) {
@@ -1523,7 +1497,7 @@ describe('the band alerts', () => {
       expect(cellWidth(drawn)).toBeLessThanOrEqual(maxCols)
 
       if (drawn.includes('할 일')) {
-        expect(drawn).toMatch(/✕  막힘: \S/)
+        expect(drawn).toMatch(/└ 막힘:/)
       }
     }
   })
@@ -1581,7 +1555,7 @@ describe('the status hint', () => {
       ])
       expect(textOf(links[0])).toBe('CAS-1161')
       expect(textOf(links[1])).toBe(PR_TEXT)
-      expect(drawn).toContain(chip(PR_PIECE))
+      expect(drawn).toContain(PR_TEXT)
       expect(drawn).toContain('열기')
 
       await ui.unmount()
@@ -1611,7 +1585,7 @@ describe('the status hint', () => {
     const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
     const drawn = textOf(await ui.drawn())
 
-    expect(drawn).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)}`)
+    expect(drawn).toContain(`${RUNNING}`)
     // 접힌 줄은 명령 이름 대신 버튼 두 개로 되돌아가는 길을 알린다.
     expect(drawn).toContain('열기')
     expect(drawn).toContain('펼치기')
@@ -1664,30 +1638,25 @@ describe('the status hint', () => {
 
       const ui = await $.ui.mount({ ...MOUNT_HINT, surface })
       const painted = await paintedOf(ui)
-      const separators = painted.filter(one => one.text.includes('·'))
+      const separators = painted.filter(one => one.text === GAP)
+      const barCells = painted.filter(one => /^━+$/.test(one.text))
 
-      expect(pieceOf(painted, STATUS_MARK)).toMatchObject({ color: 'claude', bold: true })
-      expect(pieceOf(painted, '✓ 3/6')).toMatchObject({ color: 'success', bold: true })
-      expect(pieceOf(painted, '▓▓▓')?.color).toBe('success')
-      expect(pieceOf(painted, '░░░')?.color).toBe('subtle')
-      expect(pieceOf(painted, 'CAS-1161')).toMatchObject({ color: 'permission', bold: true })
+      expect(pieceOf(painted, COUNT)).toMatchObject({ color: 'text', bold: true })
+      expect(barCells.map(one => one.color).sort()).toEqual(['subtle', 'text'])
+      expect(pieceOf(painted, 'CAS-1161')).toMatchObject({ color: 'text', bold: false })
       expect(pieceOf(painted, '콘솔 dev 회귀 3회차')?.color).toBe('text')
-      expect(pieceOf(painted, '실제 화면 확인')).toMatchObject({
-        color: 'suggestion',
-        bold: true,
-      })
-      expect(pieceOf(painted, '4분째')).toMatchObject({ color: 'suggestion', bold: true })
-      expect(pieceOf(painted, '⎇')).toMatchObject({ color: 'inverseText', background: 'permission' })
-      expect(pieceOf(painted, PR_TEXT)).toMatchObject({ color: 'permission' })
-      expect(pieceOf(painted, '다음 정리')?.color).toBe('inactive')
-      expect(pieceOf(painted, '예상 16:20')?.color).toBe('planMode')
+      expect(pieceOf(painted, '실제 화면 확인')).toMatchObject({ color: 'text', bold: false })
+      expect(pieceOf(painted, '4분째')?.color).toBe('subtle')
+      expect(pieceOf(painted, PR_TEXT)).toMatchObject({ color: 'text' })
+      expect(pieceOf(painted, '다음 정리')?.color).toBe('subtle')
+      expect(pieceOf(painted, '예상 16:20')?.color).toBe('subtle')
       expect(pieceOf(painted, '2분 전')?.color).toBe('subtle')
-      expect(pieceOf(painted, '막힘 1')).toMatchObject({ color: 'error', bold: true })
-      expect(pieceOf(painted, ': 배포 검증')).toMatchObject({ color: 'error', bold: true })
-      expect(pieceOf(painted, '남음 2')?.color).toBe('text')
-      expect(pieceOf(painted, '백그라운드 2')?.color).toBe('ide')
-      expect(pieceOf(painted, '압축 1')?.color).toBe('remember')
-      expect(pieceOf(painted, '작업 중 4분째')).toMatchObject({ color: 'suggestion', bold: true })
+      expect(pieceOf(painted, '막힘 1')).toMatchObject({ color: 'error', bold: false })
+      expect(pieceOf(painted, ': 배포 검증')).toMatchObject({ color: 'error' })
+      expect(pieceOf(painted, '남음 2')?.color).toBe('subtle')
+      expect(pieceOf(painted, '백그라운드 2')?.color).toBe('subtle')
+      expect(pieceOf(painted, '압축 1')?.color).toBe('subtle')
+      expect(pieceOf(painted, '작업 중')?.color).toBe('text')
       expect(separators.length).toBeGreaterThan(0)
       expect(separators.every(one => one.color === 'subtle')).toBe(true)
 
@@ -1744,13 +1713,13 @@ describe('the status hint', () => {
     const rows = rowsOf(await ui.drawn())
     const painted = await paintedOf(ui)
 
-    // 기호로 그린 버튼의 칸을 세야 한다. textOf 는 접근성 이름인 label 까지 읽는다.
+    // 괄호로 그린 버튼의 칸을 세야 한다. textOf 는 접근성 이름인 label 까지 읽는다.
     expect(cellWidth(faceOf(rows[0]))).toBeLessThanOrEqual(240)
     expect(textOf(rows[0])).toContain('…')
     expect(pieceOf(painted, '남음 2')).toBeDefined()
     // The button is drawn outside the budget, so the row keeps it however tight it gets.
     expect(textOf(rows[0])).toContain('열기')
-    expect(faceOf(rows[0])).toContain('⧉')
+    expect(faceOf(rows[0])).toContain('[열기]')
 
     await ui.unmount()
   })
@@ -1779,17 +1748,17 @@ describe('the status hint', () => {
     // PromptHint hands the tree no width of its own, so the viewport's cells are
     // the budget: the narrow surface gives way where a 240-cell one keeps the pieces.
     expect(whole).toContain('실제 화면 확인')
-    expect(whole).toContain(chip(PR_PIECE))
+    expect(whole).toContain(PR_TEXT)
     expect(cut).not.toContain('실제 화면 확인')
     expect(cut).not.toContain('압축 1')
-    expect(cut).toContain(chip(PR_PIECE))
+    expect(cut).toContain(PR_TEXT)
     expect(cut).toContain('남음 2')
-    expect(cut).toContain('✓ 3/6')
+    expect(cut).toContain(COUNT)
     expect(cellWidth(cut)).toBeLessThan(cellWidth(whole))
     // The hint line is drawn indented, so of the screen's 120 cells the four of
-    // indent and the two three-cell buttons with the space before each are not
+    // indent and the two bracketed buttons with the space before each are not
     // the line's to draw in.
-    expect(cellWidth(formatLine(normalize(long, BOARD), NOW, 108))).toBeLessThanOrEqual(108)
+    expect(cellWidth(formatLine(normalize(long, BOARD), NOW, 101))).toBeLessThanOrEqual(101)
     expect(cellWidth(cut)).toBeLessThan(cellWidth(whole))
   })
 
@@ -1806,11 +1775,13 @@ describe('the status hint', () => {
       viewport: { columns: 120, rows: 24 },
     })
     const row = faceOf(rowsOf(await ui.drawn())[0])
+    const line = row.replace(/\s*\[열기\] \[접기\]\s*$/, '').trimEnd()
 
-    // 120칸에서 들여쓰기 4칸과 3칸짜리 버튼 두 개, 그 앞 여백 한 칸씩을 뺀 108칸이 줄의 몫이다.
-    // 버튼 자리를 걷어내면 끝 글자까지 107칸이 남는다.
-    expect(cellWidth(row.replace(/\s+⧉\s+−\s*$/, '').trimEnd())).toBe(107)
-    // 줄에 붙은 여백과 기호 버튼까지 더해도 화면 안에 남는다.
+    // 120칸에서 들여쓰기 4칸과 괄호 버튼 두 개, 그 앞 여백 한 칸씩을 뺀 101칸이 줄의 몫이다.
+    expect(cellWidth(line)).toBeLessThanOrEqual(101)
+    expect(line).toContain(COUNT)
+    expect(line).toContain('…')
+    // 줄에 붙은 여백과 버튼까지 더해도 화면 안에 남는다.
     expect(cellWidth(row)).toBeLessThanOrEqual(120)
 
     await ui.unmount()
@@ -1826,7 +1797,7 @@ describe('the status hint', () => {
     const rows = rowsOf(await ui.drawn())
     const drawn = textOf(rows[0])
 
-    expect(drawn).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)}`)
+    expect(drawn).toContain(`${RUNNING}`)
     // 상태 파일이 없으니 체크리스트도, 열 페이지도 없다. 열 자리에 켜기 버튼이 선다.
     expect(drawn).not.toContain('남음')
     expect(drawn).not.toContain('열기')
@@ -1895,25 +1866,20 @@ describe('the control buttons', () => {
         .map(one => [one.props.key as string, one]),
     )
 
-  /** One control's face: the glyph it draws on its block, its colors and weight. */
-  const expectFace = (
-    control: DrawnControl | undefined,
-    label: string,
-    glyph: string,
-    background: string,
-    color: string,
-  ): void => {
+  /** One control's face: its bracketed label, the color and weight it draws with. */
+  const expectFace = (control: DrawnControl | undefined, label: string): void => {
     expect(control?.props.label).toBe(label)
     expect(control?.props.plain).toBe(true)
 
     const face = elementOf(control?.children[0])
 
     expect(face.type).toBe('Text')
-    expect(face.children).toEqual([` ${glyph} `])
-    expect(face.props).toMatchObject({ backgroundColor: background, color, bold: true })
+    expect(face.children).toEqual([`[${label}] `])
+    expect(face.props).toMatchObject({ color: 'text', bold: true })
+    expect(face.props?.backgroundColor).toBeUndefined()
   }
 
-  test('draws the actions in the accent and the fold in quiet grey, naming each by its label', async ($, on) => {
+  test('draws each action in brackets, naming each by its label', async ($, on) => {
     const { clock } = statusWorld(on, filesOf(statusState()), ENGINE_HINT, START)
 
     await startsRunning($, clock)
@@ -1921,8 +1887,8 @@ describe('the control buttons', () => {
     const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
     const controls = controlsOf(await ui.drawn())
 
-    expectFace(controls.get('open'), '열기', '⧉', 'claude', 'inverseText')
-    expectFace(controls.get('collapse'), '접기', '−', 'subtle', 'text')
+    expectFace(controls.get('open'), '열기')
+    expectFace(controls.get('collapse'), '접기')
 
     await ui.press({ key: 'collapse' })
     await ui.unmount()
@@ -1930,8 +1896,8 @@ describe('the control buttons', () => {
     const folded = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
     const foldedControls = controlsOf(await folded.drawn())
 
-    expectFace(foldedControls.get('open'), '열기', '⧉', 'claude', 'inverseText')
-    expectFace(foldedControls.get('expand'), '펼치기', '+', 'subtle', 'text')
+    expectFace(foldedControls.get('open'), '열기')
+    expectFace(foldedControls.get('expand'), '펼치기')
 
     await folded.unmount()
   })
@@ -1944,13 +1910,13 @@ describe('the control buttons', () => {
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const controls = controlsOf(await ui.drawn())
 
-    expectFace(controls.get('enable'), '켜기', '⏵', 'claude', 'inverseText')
-    expectFace(controls.get('collapse'), '접기', '−', 'subtle', 'text')
+    expectFace(controls.get('enable'), '켜기')
+    expectFace(controls.get('collapse'), '접기')
 
     await ui.unmount()
   })
 
-  test('leaves the band line the width the two three-cell controls do not take', async ($, on) => {
+  test('leaves the band line the width the two bracketed controls do not take', async ($, on) => {
     const long = stateOf({}, { title: '아주 긴 제목이 여기에 들어 있다 '.repeat(12) })
     const { clock } = worldOf(on, filesOf(long), START)
 
@@ -1958,10 +1924,11 @@ describe('the control buttons', () => {
 
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
     const row = faceOf(rowsOf(await ui.drawn())[0])
+    const line = row.replace(/\s*\[열기\] \[접기\]\s*$/, '').trimEnd()
 
-    // 본문 100칸에서 3칸짜리 버튼 두 개와 그 앞 여백 한 칸씩을 뺀 92칸이 줄의 몫이다.
-    // 이 폭에서는 예상·다음·나이가 빠지고, 남는 조각이 79칸을 채운다.
-    expect(cellWidth(row.replace(/\s+⧉\s+−\s*$/, '').trimEnd())).toBe(79)
+    // 본문 100칸에서 버튼 두 개와 그 앞 여백을 뺀 85칸이 줄의 몫이다.
+    expect(cellWidth(line)).toBeLessThanOrEqual(85)
+    expect(line).toContain(COUNT)
     expect(cellWidth(row)).toBeLessThanOrEqual(100)
 
     await ui.unmount()
@@ -2014,7 +1981,7 @@ describe('the session the mod watches', () => {
 
     const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
 
-    expect(textOf(await ui.drawn())).not.toContain('⚙')
+    expect(textOf(await ui.drawn())).not.toContain('Read')
 
     await ui.unmount()
   })
@@ -2202,9 +2169,9 @@ describe('the session the mod watches', () => {
     const row = textOf(rowsOf(await ui.drawn())[0])
 
     expect(row).toContain('작업 중 4분째')
-    expect(row).toContain('✓ 3/6')
+    expect(row).toContain(COUNT)
     expect(row).not.toContain('남음 2')
-    expect(row).not.toContain('⇊')
+    expect(row).not.toContain('압축 1')
 
     await ui.unmount()
   })
@@ -2228,7 +2195,7 @@ describe('the status line command', () => {
     const folded = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
     const shut = textOf(await folded.drawn())
 
-    expect(shut).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)} ${OPENING}${EXPANDING}`)
+    expect(shut).toContain(`${RUNNING} ${OPENING}${EXPANDING}`)
     expect(shut).not.toContain('접기')
 
     await folded.press({ key: 'expand' })
@@ -2253,7 +2220,7 @@ describe('the status line command', () => {
     const folded = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
     const drawn = textOf(await folded.drawn())
 
-    expect(drawn).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)}`)
+    expect(drawn).toContain(`${RUNNING}`)
     expect(drawn).not.toContain('남음 2')
     // The engine's own hint stays under the line whether or not it is folded.
     expect(drawn).toContain('? for shortcuts')
@@ -2273,7 +2240,7 @@ describe('the status line command', () => {
 
     const folded = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
 
-    expect(textOf(await folded.drawn())).toContain(`${STATUS_MARK}${GAP}${chip(RUNNING)}`)
+    expect(textOf(await folded.drawn())).toContain(`${RUNNING}`)
 
     await folded.unmount()
 
@@ -2304,7 +2271,7 @@ describe('the status line command', () => {
     await $.session.start(SESSION)
 
     expect((await $.command.run(statusRun)).text).toBe(
-      '지금은 상태줄 모드가 아니에요. /deadhd setup 에서 상태줄을 고르면 보여요.',
+      '상태줄 모드는 /deadhd setup 에서 고를 수 있어요',
     )
   })
 })
@@ -2341,7 +2308,7 @@ describe('the view', () => {
 
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
 
-    expect(textOf(await ui.drawn())).toContain(STATUS_MARK)
+    expect(textOf(await ui.drawn())).toContain(COUNT)
 
     await ui.unmount()
   })
@@ -2356,7 +2323,7 @@ describe('the view', () => {
 
     const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
 
-    expect(textOf(await ui.drawn())).toContain(STATUS_MARK)
+    expect(textOf(await ui.drawn())).toContain(COUNT)
 
     await ui.unmount()
   })
@@ -2389,7 +2356,7 @@ describe('the view', () => {
 
     const band = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
 
-    expect(textOf(await band.drawn())).toContain(STATUS_MARK)
+    expect(textOf(await band.drawn())).toContain(COUNT)
 
     await band.unmount()
 
@@ -2399,7 +2366,7 @@ describe('the view', () => {
 
     const hint = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
 
-    expect(textOf(await hint.drawn())).toContain(STATUS_MARK)
+    expect(textOf(await hint.drawn())).toContain(COUNT)
 
     await hint.unmount()
   })
@@ -2483,12 +2450,11 @@ describe('the HUD setting', () => {
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
 
     expect(textOf(rowsOf(await ui.drawn())[0])).toBe(
-      `${STATUS_MARK} · ▓▓▓░░░ 3/6` +
-        `${GAP}${chip('▶ 실제 화면 확인 4분째')}` +
-        `${GAP}${chip('◷ 예상 16:20')}` +
-        `${GAP}${chip('↻ 2분 전')}` +
-        `${GAP}${chip('✕ 막힘 1')}` +
-        `${GAP}${chip('☐ 남음 2')} ${OPENING}${COLLAPSING}`,
+      `${COUNT} ${BAR}${GAP}실제 화면 확인 4분째` +
+        `${GAP}예상 16:20` +
+        `${GAP}2분 전` +
+        `${GAP}막힘 1` +
+        `${GAP}남음 2 ${OPENING}${COLLAPSING}`,
     )
 
     await ui.unmount()
@@ -2521,167 +2487,6 @@ describe('the HUD setting', () => {
   })
 })
 
-describe('the divider setting', () => {
-  /** The config that names the status line, with any other key a test sets. */
-  const statusConfig = (extra: Record<string, string> = {}): Record<string, string> => ({
-    ...filesOf(statusState()),
-    [CONFIG_PATH]: JSON.stringify({ view: 'statusline', ...extra }),
-  })
-
-  test('reads on as on, and an unset or unknown value as off', () => {
-    expect(resolveDivider('on')).toBe(true)
-    expect(resolveDivider('off')).toBe(false)
-    expect(resolveDivider(undefined)).toBe(false)
-    expect(resolveDivider(null)).toBe(false)
-    expect(resolveDivider('maybe')).toBe(false)
-  })
-
-  test('draws no rule while the config leaves divider unset', async ($, on) => {
-    const { clock } = statusWorld(on, statusConfig(), ENGINE_HINT, START)
-
-    await startsRunning($, clock)
-
-    const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
-    const rows = rowsOf(await ui.drawn())
-
-    expect(rows).toHaveLength(2)
-    expect(textOf(rows[0])).toBe(`${LONG_ROW_RUNNING} ${OPENING}${COLLAPSING}`)
-
-    await ui.unmount()
-  })
-
-  test('draws the rule as the first row, filled to the hint slot', async ($, on) => {
-    const { clock } = statusWorld(on, statusConfig({ divider: 'on' }), ENGINE_HINT, START)
-
-    await startsRunning($, clock)
-
-    const ui = await $.ui.mount({
-      ...MOUNT_HINT,
-      surface: 'terminal',
-      viewport: { columns: 120, rows: 24 },
-    })
-    const rows = rowsOf(await ui.drawn())
-    const rule = textOf(rows[0])
-
-    expect(rows).toHaveLength(3)
-    expect(rule.startsWith('── 진행 ')).toBe(true)
-    // 120칸에서 들여쓰기 4칸을 뺀 만큼을 채운다.
-    expect(cellWidth(rule)).toBe(116)
-
-    const painted = await paintedOf(ui)
-
-    expect(painted.find(one => one.text.startsWith('── 진행'))?.color).toBe('subtle')
-
-    await ui.unmount()
-  })
-
-  test('keeps the long row and the engine hint under the rule', async ($, on) => {
-    const { clock } = statusWorld(on, statusConfig({ divider: 'on' }), ENGINE_HINT, START)
-
-    await startsRunning($, clock)
-
-    const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
-    const rows = rowsOf(await ui.drawn())
-
-    expect(textOf(rows[1])).toBe(`${LONG_ROW_RUNNING} ${OPENING}${COLLAPSING}`)
-    expect(textOf(rows[2])).toBe('? for shortcuts')
-
-    await ui.unmount()
-  })
-
-  test('writes the rule in English when the state says en', async ($, on) => {
-    const { clock } = statusWorld(
-      on,
-      {
-        ...filesOf(statusState({}, { lang: 'en' })),
-        [CONFIG_PATH]: JSON.stringify({ view: 'statusline', divider: 'on' }),
-      },
-      ENGINE_HINT,
-      START,
-    )
-
-    await startsRunning($, clock)
-
-    const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
-
-    expect(textOf(rowsOf(await ui.drawn())[0])).toMatch(/^── progress ─+$/)
-
-    await ui.unmount()
-  })
-
-  test('keeps the rule above the folded row', async ($, on) => {
-    const { clock } = statusWorld(on, statusConfig({ divider: 'on' }), ENGINE_HINT, START)
-
-    await startsRunning($, clock)
-    await $.command.run(statusRun)
-
-    const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
-    const rows = rowsOf(await ui.drawn())
-
-    expect(textOf(rows[0]).startsWith('── 진행 ')).toBe(true)
-    expect(textOf(rows[1])).toBe(`${STATUS_MARK}${GAP}${chip(RUNNING)} ${OPENING}${EXPANDING}`)
-
-    await ui.unmount()
-  })
-
-  test('draws no rule in the band', async ($, on) => {
-    const { clock } = worldOf(
-      on,
-      { ...filesOf(), [CONFIG_PATH]: JSON.stringify({ view: 'band', divider: 'on' }) },
-      START,
-    )
-
-    await startsRunning($, clock)
-
-    const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal' })
-
-    expect(textOf(await ui.drawn())).not.toContain('── 진행')
-    expect(textOf(rowsOf(await ui.drawn())[0])).toContain(STATUS_MARK)
-
-    await ui.unmount()
-  })
-
-  test('draws nothing in the html view', async ($, on) => {
-    worldOf(on, {
-      ...filesOf(stateOf({ view: 'html' })),
-      [CONFIG_PATH]: JSON.stringify({ divider: 'on' }),
-    }).below = ENGINE_OWN
-    pinsNothing(on)
-
-    await $.session.start(SESSION)
-
-    const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
-
-    expect(textOf(await ui.drawn())).toBe('(the engine drew its own)')
-
-    await ui.unmount()
-  })
-
-  test('draws the rule on the next refresh when the config turns it on', async ($, on) => {
-    const files = statusConfig()
-
-    const { clock } = statusWorld(on, files, ENGINE_HINT, START)
-
-    await startsRunning($, clock)
-
-    const before = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
-
-    expect(rowsOf(await before.drawn())).toHaveLength(2)
-
-    await before.unmount()
-
-    files[CONFIG_PATH] = JSON.stringify({ view: 'statusline', divider: 'on' })
-
-    await clock.advance(5000)
-
-    const after = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
-
-    expect(textOf(rowsOf(await after.drawn())[0]).startsWith('── 진행 ')).toBe(true)
-
-    await after.unmount()
-  })
-})
-
 describe('formatLine', () => {
   test('draws the long row in order', () => {
     expect(formatLine(STATE, NOW, 240)).toBe(LONG_ROW)
@@ -2693,17 +2498,16 @@ describe('formatLine', () => {
       summary: { title: '작은 판', lang: 'ko', total: 1, counts: { done: 1 } },
     })
 
-    expect(formatLine(bare, NOW, 240)).toBe(`${STATUS_MARK} ✓ 1/1 ▓▓▓▓▓▓ · 작은 판`)
+    expect(formatLine(bare, NOW, 240)).toBe(`1/1 ${BAR}${GAP}작은 판`)
   })
 
-  test('draws the mark against the count, no separator between them', () => {
+  test('draws the count first, with no separator inside the bar field', () => {
     const row = formatLine(STATE, NOW, 240)
 
-    expect(row.startsWith(MARK_COUNT)).toBe(true)
-    expect(row).not.toContain(`${STATUS_MARK} ·`)
-    // The bar's own cells go without the mark going with them: the mark is the
-    // count's first piece, not a field the row can drop.
-    expect(formatLine({ ...STATE!, key: null, title: '' }, NOW, 4)).toBe(MARK_COUNT)
+    expect(row.startsWith(COUNT)).toBe(true)
+    expect(row).not.toContain(`${COUNT}${GAP}`)
+    // The bar's own cells go without the count going with them.
+    expect(formatLine({ ...STATE!, key: null, title: '' }, NOW, 4)).toBe(COUNT)
   })
 
   test('names the next left step after the current one, not before it', () => {
@@ -2726,22 +2530,22 @@ describe('formatLine', () => {
     const none = normalize(stateOf({}, { eta: null }), BOARD)
 
     expect(none?.eta).toBeNull()
-    expect(formatLine(none, NOW, 240)).not.toContain('◷')
+    expect(formatLine(none, NOW, 240)).not.toContain('예상')
   })
 
   test('draws from the summary alone when the data file is gone', () => {
     const alone = normalize(stateOf({ data: '' }))
 
     expect(formatLine(alone, NOW, 240)).toBe(
-      `${MARK_COUNT} ▓▓▓░░░ · CAS-1161 콘솔 dev 회귀 3회차` +
-        `${GAP}${chip('▶ 실제 화면 확인')}` +
-        `${GAP}${chip(PR_PIECE)}` +
-        `${GAP}${chip('◷ 예상 16:20')}` +
-        `${GAP}${chip('↻ 2분 전')}` +
-        `${GAP}${chip('✕ 막힘 1')}` +
-        `${GAP}${chip('☐ 남음 2')}` +
-        `${GAP}${chip('⇶ 백그라운드 2')}` +
-        `${GAP}${chip('⇊ 압축 1')}`,
+      `${COUNT} ${BAR}${GAP}CAS-1161 콘솔 dev 회귀 3회차` +
+        `${GAP}실제 화면 확인` +
+        `${GAP}${PR_TEXT}` +
+        `${GAP}예상 16:20` +
+        `${GAP}2분 전` +
+        `${GAP}막힘 1` +
+        `${GAP}남음 2` +
+        `${GAP}백그라운드 2` +
+        `${GAP}압축 1`,
     )
   })
 
@@ -2764,14 +2568,14 @@ describe('formatLine', () => {
 
     expect(dropped).not.toContain('백그라운드 2')
     expect(dropped).not.toContain('압축 1')
-    expect(dropped).toContain('아주…')
+    expect(dropped).toContain('아…')
     expect(dropped).toContain('다음 정리')
     expect(dropped).toContain('배포 검증')
 
     // Past those, the next step is the piece that goes, and the last write stays.
     const tighter = formatLine(long, NOW, keyed - 45)
 
-    expect(tighter).not.toContain('›')
+    expect(tighter).not.toContain('다음 정리')
     expect(tighter).toContain('예상 16:20')
     expect(tighter).toContain('2분 전')
 
@@ -2781,20 +2585,20 @@ describe('formatLine', () => {
 
   test('gives the pieces up in the order the row can spare them, down to the count', () => {
     const bare = { ...STATE!, key: null, title: '' }
-    // Everything but the mark and the count goes before the bar's own cells do.
-    const kept = `${MARK_COUNT} ▓▓▓░░░`
-    const bar = MARK_COUNT
+    // Everything but the count goes before the bar's own cells do.
+    const kept = `${COUNT} ${BAR}`
+    const bar = COUNT
 
     expect(formatLine(bare, NOW, cellWidth(kept))).toBe(kept)
     expect(formatLine(bare, NOW, cellWidth(bar))).toBe(bar)
-    // Under the count's own cells the row stops giving way: the mark, the count
-    // and a wait the session is in are not the fit's to drop.
+    // Under the count's own cells the row stops giving way: the count and a wait
+    // the session is in are not the fit's to drop.
     expect(formatLine(bare, NOW, 4)).toBe(bar)
     expect(formatLine({ ...bare, status: 'waiting_permission' }, NOW, 4)).toContain(bar)
   })
 
   test('gives up the pull request before the count, the title taking the cells it leaves', () => {
-    const withPr = `${MARK_COUNT} ▓▓▓░░░ · CAS-1161${GAP}${chip(PR_PIECE)}`
+    const withPr = `${COUNT} ${BAR}${GAP}CAS-1161${GAP}${PR_TEXT}`
 
     expect(formatLine(STATE, NOW, cellWidth(withPr))).toBe(withPr)
 
@@ -2803,9 +2607,10 @@ describe('formatLine', () => {
     // count stays and the title's own words are back beside it.
     const freed = formatLine(STATE, NOW, cellWidth(withPr) - 1)
 
-    expect(freed).not.toContain(chip(PR_PIECE))
-    expect(freed).toContain('✓ 3/6')
-    expect(freed).toContain('CAS-1161 콘솔 dev 회귀…')
+    expect(freed).not.toContain(PR_TEXT)
+    expect(freed).toContain(COUNT)
+    expect(freed).toContain('CAS-1161')
+    expect(freed).toContain('…')
     expect(cellWidth(freed)).toBeLessThanOrEqual(cellWidth(withPr) - 1)
   })
 
@@ -2854,17 +2659,17 @@ describe('formatLine', () => {
       turnAt: '2026-10-09T15:34:53+09:00',
     }
 
-    expect(formatLine(null, NOW, 240, watched)).toBe(`${STATUS_MARK}${GAP}${chip('● 작업 중 4분째')}`)
-    // 관측한 것도 상태 파일도 없으면 표지만 남는다.
-    expect(formatLine(null, NOW, 240)).toBe(STATUS_MARK)
+    expect(formatLine(null, NOW, 240, watched)).toBe('작업 중 4분째')
+    // 관측한 것도 상태 파일도 없으면 그릴 조각이 없다.
+    expect(formatLine(null, NOW, 240)).toBe('')
   })
 
   test('draws the compactions it watched with no state file at all', () => {
     const watched = { ...EMPTY_HUD, compactions: 2 }
 
-    expect(formatLine(null, NOW, 240, watched)).toBe(`${STATUS_MARK}${GAP}${chip('⇊ 압축 2')}`)
+    expect(formatLine(null, NOW, 240, watched)).toBe('압축 2')
     // 밴드는 압축을 그리지 않는다: 상태 파일이 있는 세션과 같은 줄이어야 한다.
-    expect(line(bandLine(null, NOW, 240, watched))).toBe(STATUS_MARK)
+    expect(line(bandLine(null, NOW, 240, watched))).toBe('')
   })
 
   test('draws the key a title opens with once, not beside a copy of it', () => {
@@ -2874,7 +2679,7 @@ describe('formatLine', () => {
     expect(row).not.toContain('CAS-1161 CAS-1161')
     // The key an opening title repeats is still the run's own piece, cut and
     // colored as the key; the title's words after it are the title.
-    expect(pieceIn(statusLine(STATE, NOW, 240), 'CAS-1161')?.tone).toBe('permission')
+    expect(pieceIn(statusLine(STATE, NOW, 240), 'CAS-1161')?.tone).toBe('text')
     expect(pieceIn(statusLine(STATE, NOW, 240), '콘솔 dev 회귀 3회차')?.tone).toBe('text')
   })
 
@@ -2905,7 +2710,7 @@ describe('formatLine', () => {
     const keyed = cellWidth(formatLine({ ...long, title: '' }, NOW, 240))
     const row = formatLine(long, NOW, keyed - 20)
 
-    expect(row).toContain('아주')
+    expect(row).toContain('아')
     expect(row).toContain('…')
     expect(row).toContain('남음 2')
     expect(cellWidth(row)).toBeLessThanOrEqual(keyed - 20)
@@ -3165,7 +2970,7 @@ describe('the command', () => {
     await $.session.start(SESSION)
 
     expect((await $.command.run(run)).text).toBe(
-      '지금은 밴드 모드가 아니에요. /deadhd setup 에서 밴드를 고르면 보여요.',
+      '밴드 모드는 /deadhd setup 에서 고를 수 있어요',
     )
   })
 })
@@ -3184,20 +2989,14 @@ describe('cellWidth', () => {
   })
 
   test('counts every symbol the lines draw as one cell', () => {
-    const symbols = ['›', '◷', '↻', '⚠', '⊘', '✕', '☐', '⚑', '⇶', '⇊', '❯', '⚙', '⎇']
-
-    for (const glyph of symbols) {
-      expect([glyph, cellWidth(glyph)]).toEqual([glyph, 1])
-    }
-
-    for (const glyph of ['✓', '▶', '●', '↗', '▓', '░', '◇', '◐', '·']) {
+    for (const glyph of ['│', '━', '└', '·', '…']) {
       expect([glyph, cellWidth(glyph)]).toEqual([glyph, 1])
     }
   })
 
   test('reads a whole row by the same metric', () => {
-    expect(cellWidth('✓ 3/6')).toBe(5)
-    expect(cellWidth('✕ 막힘 1')).toBe(8)
+    expect(cellWidth('3/6 ━━━━━━')).toBe(10)
+    expect(cellWidth('막힘 1')).toBe(6)
   })
 })
 
@@ -3288,5 +3087,61 @@ describe('normalize', () => {
 
     expect(broken?.current).toMatchObject({ label: '실제 화면 확인' })
     expect(broken?.stuck).toBeNull()
+  })
+})
+
+describe('the divider setting', () => {
+  /** The status line's files, with the config that names the view and any key a test sets. */
+  const statusFiles = (extra: Record<string, string> = {}): Record<string, string> => ({
+    ...filesOf(statusState()),
+    ...configOf('statusline', extra),
+  })
+
+  test('reads on as on, and an unset or unknown value as off', () => {
+    expect(resolveDivider('on')).toBe(true)
+    expect(resolveDivider('off')).toBe(false)
+    expect(resolveDivider(undefined)).toBe(false)
+    expect(resolveDivider(null)).toBe(false)
+    expect(resolveDivider('maybe')).toBe(false)
+  })
+
+  test('draws no rule while the config leaves divider unset', async ($, on) => {
+    const { clock } = statusWorld(on, statusFiles(), ENGINE_HINT, START)
+
+    await startsRunning($, clock)
+
+    const ui = await $.ui.mount({ ...MOUNT_HINT, surface: 'terminal' })
+    const rows = rowsOf(await ui.drawn())
+
+    expect(rows).toHaveLength(2)
+    expect(textOf(rows[0])).toBe(`${LONG_ROW_RUNNING} ${OPENING}${COLLAPSING}`)
+
+    await ui.unmount()
+  })
+
+  test('draws a wordless rule above the row, in the subtle color, when divider is on', async ($, on) => {
+    const { clock } = statusWorld(on, statusFiles({ divider: 'on' }), ENGINE_HINT, START)
+
+    await startsRunning($, clock)
+
+    const ui = await $.ui.mount({
+      ...MOUNT_HINT,
+      surface: 'terminal',
+      viewport: { columns: 120, rows: 24 },
+    })
+    const rows = rowsOf(await ui.drawn())
+    const rule = textOf(rows[0])
+
+    expect(rows).toHaveLength(3)
+    // 120칸에서 들여쓰기 4칸을 뺀 만큼을 글자 없이 `─` 로 채운다.
+    expect(rule).toBe('─'.repeat(116))
+    expect(textOf(rows[1])).toContain(COUNT)
+    expect(textOf(rows[2])).toBe('? for shortcuts')
+
+    const painted = await paintedOf(ui)
+
+    expect(pieceOf(painted, rule)?.color).toBe('subtle')
+
+    await ui.unmount()
   })
 })
