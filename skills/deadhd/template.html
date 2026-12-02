@@ -3871,7 +3871,8 @@ body.v6 .v6name, body.v6 .v6sub {
     const rows = [];
     Array.prototype.forEach.call(svg.querySelectorAll('text.v6name, text.v6sub'), t => {
       const b = t.getBoundingClientRect ? t.getBoundingClientRect() : null;
-      if (!b) return;
+      // 내용이 빈 보조 줄은 0×0 사각형이라 이웃과 견주면 간격 0 으로 잡힌다.
+      if (!b || !b.width || !b.height) return;
       const g = t.closest ? t.closest('g.v6node') : null;
       let row = null;
       for (let i = 0; i < rows.length; i++) {

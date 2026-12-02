@@ -7551,6 +7551,34 @@ class V6PageTest(unittest.TestCase):
             httpd.server_close()
             shutil.rmtree(served, True)
 
+    def test_flow_ignores_empty_sub_lines_when_deciding_crowding(self):
+        # 보조 줄이 빈 역(`<text class="v6sub">` 내용이 빈 글자)은 화면 사각형이 0×0 이라
+        # 이웃과 간격 0 으로 잡힌다. 실제로 붐비지 않는 계획까지 세로로 접히면 안 된다.
+        with open(os.path.join(DEMOS, 'cas1820.json'), encoding='utf-8') as f:
+            data = json.load(f)
+        emptied = [it for it in data['items'] if it['state'] != 'done']
+        self.assertGreaterEqual(len(emptied), 2, '빈 보조 줄을 만들 역이 모자란다')
+        for it in emptied:
+            it['sub'] = ''
+            it.pop('estimate', None)
+        src = os.path.join(self.tmp, 'empty-sub.json')
+        with open(src, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False)
+        page = os.path.join(self.tmp, 'empty-sub-light.html')
+        r = run_render(src, page, theme='light', session='v6-empty-sub',
+                       env_extra={'DEADHD_STATE_DIR': self.state, 'DEADHD_NOW': FIXED_NOW})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.load_fresh(page, width=1440)
+        probe = ("(()=>{const c=document.querySelector('#v6chart');"
+                 "const s=c&&c.querySelector('svg');if(!s)return null;"
+                 "return {v:!!c.__v6flowVertical,box:s.getAttribute('viewBox'),"
+                 "subs:[...s.querySelectorAll('text.v6sub')].map(t=>t.textContent)};})()")
+        got = self.cdp.evaluate(probe)
+        self.assertIsNotNone(got, '흐름 그림을 찾지 못했다')
+        self.assertIs(got['v'], False,
+                      '보조 줄이 빈 역이 섞였다고 1440 에서 세로 배치가 됐다: %r' % got)
+        self.assertEqual(got['subs'].count(''), len(emptied), '빈 보조 줄이 사라졌다: %r' % got)
+
     def tab_to(self, selector, limit=100):
         self.cdp.evaluate("(()=>{const a=document.activeElement;if(a&&a.blur)a.blur();})()")
         matches = ("document.activeElement && document.activeElement.matches(%s)"
