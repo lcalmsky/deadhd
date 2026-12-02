@@ -3675,7 +3675,8 @@ body.v6 .v6name, body.v6 .v6sub {
     h += '</div>';
     patchV6(wrap, box => { box.innerHTML = h; });
   }
-  function v6FlowSVG(mobile, width) {
+  function v6FlowSVG(mobile, width, forceVertical) {
+    const vertical = mobile || !!forceVertical;
     const LC = ['#2EC5FF', '#E25CFF', '#9D7BFF', '#F5F7FA'];
     const OR = '#FF9F1C', RED = '#FF4D5E', SUB = '#9AA3B2', HOLE = '#1C1F26';
     const breathe = !(data.live && data.live.status === 'idle');
@@ -3739,7 +3740,7 @@ body.v6 .v6name, body.v6 .v6sub {
     let W, H, g = '';
     const escA = s => String(s == null ? '' : s).replace(/[&<>"]/g,
       c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    if (!mobile) {
+    if (!vertical) {
       W = Math.max(640, Math.round(width || 1120));
       const x0 = W < 900 ? 96 : 150, x1 = W - (W < 900 ? 36 : 70);
       const rowH = 122, top = 64;
@@ -3862,6 +3863,33 @@ body.v6 .v6name, body.v6 .v6sub {
       + `<span><i class="v6lg-seg now"></i>${escA(L.v6FlowNowSeg)}</span></div>`;
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escA(L.stepFlow)}">${g}</svg>` + legend;
   }
+  // 이웃한 역 이름이 8px 도 못 벌리면 가로 배치는 이름이 붙어 보인다.
+  // 글자 폭은 그린 뒤 화면 사각형으로 재므로 글꼴 추정이 어긋나지 않는다.
+  function v6FlowNamesCrowded(chart) {
+    const svg = chart.querySelector && chart.querySelector('svg');
+    if (!svg || !svg.querySelectorAll) return false;
+    const rows = [];
+    Array.prototype.forEach.call(svg.querySelectorAll('text.v6name, text.v6sub'), t => {
+      const b = t.getBoundingClientRect ? t.getBoundingClientRect() : null;
+      if (!b) return;
+      const g = t.closest ? t.closest('g.v6node') : null;
+      let row = null;
+      for (let i = 0; i < rows.length; i++) {
+        if (Math.abs(rows[i].top - b.top) < 2) { row = rows[i]; break; }
+      }
+      if (!row) { row = { top: b.top, list: [] }; rows.push(row); }
+      row.list.push({ l: b.left, r: b.right, id: g ? g.getAttribute('data-id') : null });
+    });
+    for (let i = 0; i < rows.length; i++) {
+      const list = rows[i].list.sort((a, b) => a.l - b.l);
+      for (let j = 1; j < list.length; j++) {
+        const a = list[j - 1], b = list[j];
+        if (a.id && a.id === b.id) continue;
+        if (b.l - a.r < 8) return true;
+      }
+    }
+    return false;
+  }
   function v6BuildFlow() {
     const chart = $('v6chart');
     if (!chart) return;
@@ -3870,9 +3898,18 @@ body.v6 .v6name, body.v6 .v6sub {
     const mobile = typeof innerWidth === 'number' ? innerWidth <= 600 : false;
     const held = chart.contains && chart.contains(document.activeElement)
       ? document.activeElement.getAttribute('data-focus-key') : null;
-    const html = v6FlowSVG(mobile, width);
+    const again = chart.__v6flowWidth === width ? !!chart.__v6flowVertical : false;
+    let html = v6FlowSVG(mobile, width, again);
     if (chart.__v6html !== html || !chart.firstChild) {
       chart.innerHTML = html;
+      let wasVertical = again;
+      if (!mobile && !again && v6FlowNamesCrowded(chart)) {
+        wasVertical = true;
+        html = v6FlowSVG(mobile, width, true);
+        chart.innerHTML = html;
+      }
+      chart.__v6flowWidth = width;
+      chart.__v6flowVertical = wasVertical;
       chart.__v6html = html;
       const nodes = chart.querySelectorAll ? chart.querySelectorAll('.v6node') : [];
       Array.prototype.forEach.call(nodes, n => {

@@ -7408,6 +7408,37 @@ class V6PageTest(unittest.TestCase):
                     self.assertEqual(bad, [], '%s %dpx 에서 흐름 그림 글자가 판 밖으로 나간다: %r'
                                      % (name, width, bad))
 
+    def test_flow_name_labels_keep_an_eight_pixel_gap_at_every_width(self):
+        # 같은 역의 이름·보조 줄은 한 덩어리로 읽히므로 견주지 않는다. 사각형에는
+        # paint-order 의 4px 테두리가 잡히지 않아 붙어 보이는 상태를 사각형 겹침만으로는 못 잡는다.
+        js = ("(()=>{const s=document.querySelector('#v6chart svg');"
+              "if(!s)return ['흐름 그림 없음'];"
+              "const all=[...s.querySelectorAll('text.v6name, text.v6sub')].map(t=>{"
+              "const b=t.getBoundingClientRect();const g=t.closest('g.v6node');"
+              "return {t:t.textContent,l:b.left,r:b.right,top:b.top,bottom:b.bottom,"
+              "id:g?g.getAttribute('data-id'):null};});"
+              "all.sort((a,b)=>a.top-b.top||a.l-b.l);"
+              "const bad=[];let row=[];"
+              "const flush=()=>{row.sort((a,b)=>a.l-b.l);"
+              "for(let i=1;i<row.length;i++){const a=row[i-1],b=row[i];"
+              "if(a.id&&a.id===b.id)continue;const gap=b.l-a.r;"
+              "if(gap<8)bad.push(a.t+' | '+b.t+' '+gap.toFixed(1)+'px');}row=[];};"
+              "all.forEach(x=>{if(row.length&&Math.abs(row[0].top-x.top)>=2)flush();row.push(x);});"
+              "flush();"
+              "for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){"
+              "const a=all[i],b=all[j];if(a.id&&a.id===b.id)continue;"
+              "const ox=Math.min(a.r,b.r)-Math.max(a.l,b.l);"
+              "const oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);"
+              "if(ox>1&&oy>1)bad.push(a.t+' x '+b.t+' '+ox.toFixed(1)+'x'+oy.toFixed(1));}"
+              "return bad;})()")
+        for name in ('example', 'lanes-blocked', 'rolling', 'cas1820'):
+            for width in (375, 600, 768, 800, 1024, 1440):
+                with self.subTest(data=name, width=width):
+                    self.load_fresh(self.pages[(name, 'light')], width=width)
+                    bad = self.cdp.evaluate(js)
+                    self.assertEqual(bad, [], '%s %dpx 에서 흐름 그림 역 이름이 붙는다: %r'
+                                     % (name, width, bad))
+
     def tab_to(self, selector, limit=100):
         self.cdp.evaluate("(()=>{const a=document.activeElement;if(a&&a.blur)a.blur();})()")
         matches = ("document.activeElement && document.activeElement.matches(%s)"
