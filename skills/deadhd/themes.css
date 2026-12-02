@@ -32,7 +32,7 @@
   --count-end: #059669;
 }
 @media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sakura"])) {
+  :root:where(:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sakura"]):not([data-theme="neat"])) {
     --bg: #07080d;
     --bg-2: #0d0f18;
     --card: rgba(22,25,38,.72);
@@ -234,4 +234,37 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
 :root[data-theme="sakura"] {
   --bg:#FFF5F8;
   --glow-1:#F7A8C4;--glow-2:#FFD6E4;--glow-3:#E64980;--glow-a:#F7A8C4;--glow-b:#FFD6E4;--glow-c:#E64980;
+}
+/* 사내 UI UX 가이드 판. 밝은 판 하나뿐이라 시스템이 어두운 모드여도 이 값을 그대로 쓴다.
+   빛 번짐이 없으므로 glow 는 투명이고, 그라데이션용 *-2·*-deep 은 같은 단색이다. */
+:root[data-theme="neat"] {
+  --bg:#f7f7f8;--bg-2:#ffffff;
+  --glow-1:transparent;--glow-2:transparent;--glow-3:transparent;
+  --glow-a:transparent;--glow-b:transparent;--glow-c:transparent;
+  --ink:#191f28;--body:#4a4a52;--muted:#8a8a93;
+  --ink-2:#4a4a52;--ink-3:#8a8a93;
+  --accent:#50b4ff;--accent-ink:#191f28;--accent-fill:#50b4ff;--accent-soft:rgba(80,180,255,.12);
+  --req:#ffc342;--err:#f04452;--ok:#03b26c;
+  --dot-done:#03b26c;--dot-now:#50b4ff;--dot-side:#8a8a93;--dot-blocked:#f04452;
+  --glass-hi:#ffffff;--glass-lo:#ffffff;
+  --part-hi:#f7f7f8;--part-lo:#f7f7f8;
+  --hover-hi:#f7f7f8;--hover-lo:#f7f7f8;
+  --sel-hi:#f7f7f8;--sel-lo:#f7f7f8;
+  --now-hi:#ffffff;--now-lo:#ffffff;
+  --pri-hi:#191f28;--pri-lo:#191f28;--on-pri:#ffffff;
+  --edge:#eeeef0;--edge-top:#ffffff;
+  --line:#eeeef0;--kbd-line:#eeeef0;
+  --shadow:0 1px 3px rgba(0,0,0,.06);--part-shadow:0 1px 3px rgba(0,0,0,.06);
+  --sel-shadow:0 1px 3px rgba(0,0,0,.06);--now-shadow:0 1px 3px rgba(0,0,0,.06);--pri-shadow:0 1px 3px rgba(0,0,0,.06);
+  --tint:rgba(255,255,255,0);--bar-tint:#ffffff;--blur:0px;
+  --card:#ffffff;--card-line:#eeeef0;
+  --track:#eeeef0;--scroll:#8a8a93;--scroll-hover:#4a4a52;
+  --font-body:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme:light;
+  --done:#03b26c;--done-2:#03b26c;--done-deep:#03b26c;
+  --now:#50b4ff;--now-2:#50b4ff;--now-deep:#50b4ff;
+  --side:#8a8a93;--side-hi:#8a8a93;
+  --blocked:#f04452;--blocked-2:#f04452;--blocked-deep:#f04452;
+  --left:#8a8a93;--tip:#e3f6ee;--count-end:#03b26c;
 }

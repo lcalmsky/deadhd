@@ -937,6 +937,294 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 @media (hover: none) {
   .keyhint { display: none !important; }
 }
+
+/* ---------- neat: 사내 UI UX 가이드 판 ----------
+   이름 있는 테마라 위의 유리 판 규칙을 쓰지 않는다. `:root[data-theme="neat"]` 는 `:root` 보다
+   선택자가 하나 더 붙어 순서와 상관없이 이긴다. 값은 rules.md R3~R20 밖에서 만들지 않았다. */
+:root[data-theme="neat"] body { background: var(--bg); }
+:root[data-theme="neat"] .backdrop,
+:root[data-theme="neat"] .aurora,
+:root[data-theme="neat"] .stars { display: none; }
+
+/* 카드·띠·보기 상자: 흰 바탕, 모서리 16px, 그림자 하나, #eeeef0 1px 테두리 (R3~R5) */
+:root[data-theme="neat"] .card,
+:root[data-theme="neat"] .flow,
+:root[data-theme="neat"] .status,
+:root[data-theme="neat"] .board,
+:root[data-theme="neat"] .cx-glass,
+:root[data-theme="neat"] .keys,
+:root[data-theme="neat"] .notice {
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-theme="neat"] .card { padding: 20px; margin-bottom: 12px; }
+:root[data-theme="neat"] .card:hover { transform: none; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+:root[data-theme="neat"] .card.now,
+:root[data-theme="neat"] .card.is-current {
+  border: 1px solid var(--card-line);
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  outline: none;
+}
+:root[data-theme="neat"] .card.is-current { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root[data-theme="neat"] .card.left { opacity: 1; }
+
+/* 상태 표시는 알약 배지와 글자로 함께 (R8·R9). 색만으로 구분하지 않는다. */
+:root[data-theme="neat"] .eyebrow {
+  padding: 2px 10px; border: 0; border-radius: 999px;
+  font-size: 12px; font-weight: 600; line-height: 1.5;
+  color: #0b6fb8; background: #e8f5ff;
+}
+:root[data-theme="neat"] .eyebrow[data-st="blocked"] { color: #c02535; background: #fde8ea; }
+:root[data-theme="neat"] .eyebrow[data-st="done"] { color: #027a4a; background: #e3f6ee; }
+:root[data-theme="neat"] .eyebrow .dot { width: 8px; height: 8px; background: currentColor; box-shadow: none; }
+:root[data-theme="neat"] .card .badge {
+  padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  color: var(--ink-2); background: var(--bg);
+}
+:root[data-theme="neat"] .cx-pill {
+  padding: 2px 10px; border: 0; border-radius: 999px;
+  font-size: 12px; font-weight: 600; color: #0b6fb8; background: #e8f5ff;
+}
+/* 막힘 알약은 pill 문자열이 인라인으로 색을 정하므로 그 값을 찾아 덮는다 */
+:root[data-theme="neat"] .cx-pill[style*="--blocked"] { color: #c02535 !important; background: #fde8ea; }
+:root[data-theme="neat"] .cx-pill i { background: currentColor; }
+
+/* 입력 대기 띠 (R8) */
+:root[data-theme="neat"] .status { padding: 20px; margin: 24px 0 0; }
+:root[data-theme="neat"] .status-working { padding: 20px; }
+:root[data-theme="neat"] .status-dot { width: 8px; height: 8px; background: var(--ink-3); box-shadow: none; animation: none; }
+:root[data-theme="neat"] .status-title {
+  padding: 2px 10px; border-radius: 999px;
+  font-family: var(--f-body); font-size: 12px; font-weight: 600; line-height: 1.5;
+  color: var(--ink-2); background: var(--bg);
+}
+:root[data-theme="neat"] .status-waiting_permission { border-color: var(--card-line); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+:root[data-theme="neat"] .status-waiting_permission .status-title,
+:root[data-theme="neat"] .status-idle .status-title { color: #8a5a00; background: #fff6e0; }
+:root[data-theme="neat"] .status-waiting_permission .status-dot,
+:root[data-theme="neat"] .status-idle .status-dot { background: var(--req); animation: none; box-shadow: none; }
+:root[data-theme="neat"] .status-working .status-title { color: #0b6fb8; background: #e8f5ff; }
+:root[data-theme="neat"] .status-working .status-dot { background: var(--now); animation: none; box-shadow: none; }
+:root[data-theme="neat"] .status-stall .status-title { color: #c02535; background: #fde8ea; }
+:root[data-theme="neat"] .status-stall .status-dot { background: var(--blocked); animation: none; }
+:root[data-theme="neat"] .status-what { border: 0; background: var(--bg); border-radius: 8px; font-size: 12px; padding: 2px 8px; }
+:root[data-theme="neat"] .status-ask { font-size: 15px; }
+:root[data-theme="neat"] .status-sub { font-size: 12px; }
+
+/* 점은 모두 동그라미: 목록 점 8px, 단계 점 20px (R10) */
+:root[data-theme="neat"] .card.done h3::before,
+:root[data-theme="neat"] .card.now h3::before,
+:root[data-theme="neat"] .card.left h3::before,
+:root[data-theme="neat"] .card.side h3::before,
+:root[data-theme="neat"] .card.blocked h3::before {
+  content: ""; flex: none;
+  width: 8px; height: 8px; border-radius: 50%; box-shadow: none;
+}
+:root[data-theme="neat"] .card.done h3::before { background: var(--done); }
+:root[data-theme="neat"] .card.now h3::before { background: var(--now); }
+:root[data-theme="neat"] .card.left h3::before { background: var(--track); box-shadow: inset 0 0 0 1.5px var(--left); }
+:root[data-theme="neat"] .card.side h3::before { background: var(--side); }
+:root[data-theme="neat"] .card.blocked h3::before { background: var(--blocked); }
+
+/* 글자: 제목 28, 섹션 20, 본문 15, 보조 13, 캡션 12 (R11~R13) */
+:root[data-theme="neat"] h1 {
+  font-family: var(--f-body); font-size: 28px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em;
+  margin: 16px 0 12px;
+}
+:root[data-theme="neat"] h2 { font-size: 20px; font-weight: 700; margin: 48px 0 12px; }
+:root[data-theme="neat"] h2 .ic { width: 24px; height: 24px; border-radius: 999px; font-size: 12px; }
+:root[data-theme="neat"] h2.done .ic { background: #e3f6ee; color: #027a4a; }
+:root[data-theme="neat"] h2.now .ic { background: #e8f5ff; color: #0b6fb8; }
+:root[data-theme="neat"] h2.left .ic { background: var(--bg); color: var(--ink-3); }
+:root[data-theme="neat"] h2.blocked .ic { background: #fde8ea; color: #c02535; }
+:root[data-theme="neat"] .goal-tag { font-size: 12px; border-radius: 999px; background: var(--bg); box-shadow: none; }
+:root[data-theme="neat"] .goal-row p { font-size: 15px; line-height: 1.6; }
+:root[data-theme="neat"] .meta { font-size: 13px; }
+:root[data-theme="neat"] .card h3 { font-size: 15px; line-height: 1.4; font-weight: 700; }
+:root[data-theme="neat"] .card p { font-size: 15px; line-height: 1.6; }
+:root[data-theme="neat"] .tally { font-size: 13px; }
+:root[data-theme="neat"] footer { font-size: 12px; margin-top: 48px; }
+:root[data-theme="neat"] .count { font-size: 15px; }
+:root[data-theme="neat"] .count b { font-size: 20px; letter-spacing: 0; }
+:root[data-theme="neat"] .eta, :root[data-theme="neat"] .eta b { font-size: 13px; }
+:root[data-theme="neat"] .cal-note { font-size: 12px; }
+
+/* 진행 막대·포커스에만 키 컬러 (R6) */
+:root[data-theme="neat"] .bar { height: 8px; border-radius: 999px; }
+:root[data-theme="neat"] .bar .fill { background: var(--accent); }
+:root[data-theme="neat"] .cx-bar { height: 8px; border-radius: 999px; }
+:root[data-theme="neat"] .cx-bar > span { background: var(--accent); }
+:root[data-theme="neat"] :focus-visible,
+:root[data-theme="neat"] .seg-ctl button:focus-visible,
+:root[data-theme="neat"] .star-btn:focus-visible,
+:root[data-theme="neat"] .hub-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 경로·지표 칩 (R18) */
+:root[data-theme="neat"] .card .ev span,
+:root[data-theme="neat"] .meta .chip,
+:root[data-theme="neat"] .cx-ev a,
+:root[data-theme="neat"] .cx-ev span,
+:root[data-theme="neat"] .bd-detail .ev span,
+:root[data-theme="neat"] .bd-wk,
+:root[data-theme="neat"] .stat,
+:root[data-theme="neat"] .compare,
+:root[data-theme="neat"] .kbd,
+:root[data-theme="neat"] .tile-key,
+:root[data-theme="neat"] .tile-view {
+  border: 0; border-radius: 8px;
+  background: var(--bg); box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  color: var(--ink-2);
+}
+:root[data-theme="neat"] .card .ev span,
+:root[data-theme="neat"] .meta .chip,
+:root[data-theme="neat"] .cx-ev a,
+:root[data-theme="neat"] .cx-ev span,
+:root[data-theme="neat"] .bd-detail .ev span {
+  font-family: var(--f-mono); font-size: 12px; padding: 2px 8px;
+}
+:root[data-theme="neat"] .stat { padding: 12px 16px; }
+:root[data-theme="neat"] .stat .t { font-size: 12px; }
+:root[data-theme="neat"] .stat .t b { font-size: 20px; }
+:root[data-theme="neat"] .compare { padding: 12px 16px; }
+
+/* 상단 탭 막대: 창 위 16px 띄우고 잘리지 않게 (R15) */
+:root[data-theme="neat"] .viewbar {
+  top: 16px; margin: 16px auto 0; padding: 8px 16px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--card-line);
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-theme="neat"] .seg-ctl,
+:root[data-theme="neat"] .star-btn,
+:root[data-theme="neat"] .hub-btn {
+  border: 1px solid var(--card-line); background: var(--card); box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-theme="neat"] .seg-ctl { padding: 4px; gap: 4px; }
+:root[data-theme="neat"] .seg-ctl button { height: 28px; padding: 0 12px; font-size: 12px; color: var(--ink-2); }
+:root[data-theme="neat"] .seg-ctl button:hover { color: var(--ink); background: var(--bg); }
+:root[data-theme="neat"] .seg-ctl button[aria-pressed="true"] { color: var(--ink); background: var(--bg); }
+:root[data-theme="neat"] .star-btn,
+:root[data-theme="neat"] .hub-btn { height: 28px; font-size: 12px; color: var(--ink-2); }
+
+/* 단계 흐름: 가로 스크롤 없이 칸 격자, 줄바꿈은 창 폭이 정한다 (R16) */
+:root[data-theme="neat"] .flow { margin: 32px 0 48px; padding: 20px; overflow: visible; }
+:root[data-theme="neat"] .canvas { width: auto !important; height: auto !important; margin: 0; }
+:root[data-theme="neat"] .nflow { display: grid; gap: 24px; }
+:root[data-theme="neat"] .nflow-lane { display: grid; gap: 8px; }
+:root[data-theme="neat"] .nflow-lane-name { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+:root[data-theme="neat"] .nflow-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  row-gap: 24px; column-gap: 0;
+}
+:root[data-theme="neat"] .nflow-step {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 4px;
+  text-align: center;
+}
+/* 연결선은 앞 점 가운데에서 이 점 가운데까지 그린다. 줄의 첫 칸은 앞 점이 없어 지운다. */
+:root[data-theme="neat"] .nflow-step::before {
+  content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 2px;
+  background: var(--track);
+}
+:root[data-theme="neat"] .nflow-step:first-child::before,
+:root[data-theme="neat"] .nflow-step.nflow-row-start::before { display: none; }
+:root[data-theme="neat"] .nflow-step.done::before { background: var(--done); }
+:root[data-theme="neat"] .nflow-dot {
+  position: relative; z-index: 1;
+  width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; line-height: 1;
+  color: var(--ink-2); background: var(--track);
+}
+:root[data-theme="neat"] .nflow-step.done .nflow-dot { color: #ffffff; background: var(--done); }
+:root[data-theme="neat"] .nflow-step.now .nflow-dot { color: #ffffff; background: var(--now); }
+:root[data-theme="neat"] .nflow-step.side .nflow-dot { color: #ffffff; background: var(--side); }
+:root[data-theme="neat"] .nflow-step.blocked .nflow-dot { color: #ffffff; background: var(--blocked); }
+:root[data-theme="neat"] .nflow-label { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+:root[data-theme="neat"] .nflow-sub,
+:root[data-theme="neat"] .nflow-when { font-size: 12px; line-height: 1.4; color: var(--ink-3); }
+:root[data-theme="neat"] .nflow-when.when-now { color: var(--now); }
+:root[data-theme="neat"] .nflow-when.when-past { color: var(--blocked); }
+
+/* 완료된 작업은 카드 하나 안의 목록 행 (R17) */
+:root[data-theme="neat"] .ncard {
+  margin: 0 0 12px; overflow: hidden;
+  background: var(--card); border: 1px solid var(--card-line); border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+:root[data-theme="neat"] .ncard > .card:first-child { border-top: 0; }
+:root[data-theme="neat"] .ncard > .card {
+  margin: 0; padding: 16px 20px; border-radius: 0; border: 0;
+  border-top: 1px solid var(--card-line); box-shadow: none;
+}
+
+/* 레인 보드도 같은 재질을 쓴다. 정체는 키 컬러가 아니라 막힘 색으로 (R3·R6·R7) */
+:root[data-theme="neat"] .board { --bd-stall: var(--blocked); }
+:root[data-theme="neat"] .bd-attn-row,
+:root[data-theme="neat"] .bd-row:hover,
+:root[data-theme="neat"] .bd-detail .ev span {
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+}
+:root[data-theme="neat"] .bd-attn-row { background: var(--bg); }
+:root[data-theme="neat"] .bd-bar.now { color: #ffffff; }
+:root[data-theme="neat"] .bd-tab { border-radius: 999px; }
+:root[data-theme="neat"] .bd-tab[aria-selected="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+
+/* 보기 3종도 같은 값 (R21) */
+:root[data-theme="neat"] .cx-title { font-size: 20px; font-weight: 700; line-height: 1.4; }
+:root[data-theme="neat"] .cx-card { padding: 20px; }
+:root[data-theme="neat"] .cx-card h3 { font-size: 15px; font-weight: 700; }
+:root[data-theme="neat"] .cx-card p { font-size: 15px; line-height: 1.6; }
+:root[data-theme="neat"] .ca-strip .st.done::before,
+:root[data-theme="neat"] .ca-strip .st.now::before { box-shadow: none; }
+:root[data-theme="neat"] .ca-strip small { font-size: 12px; }
+:root[data-theme="neat"] .cb-tl > li .tm { font-size: 12px; }
+:root[data-theme="neat"] .cb-tl .tag { font-size: 12px; color: var(--ink-3); border-color: var(--card-line); border-radius: 999px; padding: 0 8px; }
+:root[data-theme="neat"] .cb-tl > li.done::after { background: var(--done); }
+:root[data-theme="neat"] .cc-tile small { font-size: 12px; }
+:root[data-theme="neat"] .cc-seg .now { box-shadow: none; }
+:root[data-theme="neat"] .cc-chips button { font-size: 12px; border-radius: 999px; border-color: var(--card-line); }
+:root[data-theme="neat"] .cc-legend { font-size: 12px; }
+:root[data-theme="neat"] .cc-list { font-size: 13px; }
+:root[data-theme="neat"] .keyhint {
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+/* 움직임 150~300ms, 반짝임·빛 번짐은 끈다 (R20) */
+:root[data-theme="neat"] .card,
+:root[data-theme="neat"] .flow,
+:root[data-theme="neat"] .status,
+:root[data-theme="neat"] .seg-ctl button,
+:root[data-theme="neat"] .cx-bar > span {
+  transition: background-color 200ms cubic-bezier(.22,1,.36,1),
+              border-color 200ms cubic-bezier(.22,1,.36,1),
+              color 200ms cubic-bezier(.22,1,.36,1),
+              box-shadow 200ms cubic-bezier(.22,1,.36,1);
+}
+:root[data-theme="neat"] .status-dot,
+:root[data-theme="neat"] .sub-s i,
+:root[data-theme="neat"] .ring .fg,
+:root[data-theme="neat"] .cmp-row .val,
+:root[data-theme="neat"] .cc-seg .now { animation: none; box-shadow: none; }
+:root[data-theme="neat"] .sub-s i { border-radius: 50%; }
+
+/* 375px: 좌우 16px, 가로 스크롤 없음 (R19) */
+@media (max-width: 767px) {
+  :root[data-theme="neat"] main { padding: 24px 16px 64px; }
+  :root[data-theme="neat"] #compact { padding: 16px 16px 32px; }
+  :root[data-theme="neat"] .viewbar { top: 8px; }
+  :root[data-theme="neat"] .seg-ctl button { height: 28px; padding: 0 8px; }
+  :root[data-theme="neat"] .card { padding: 20px; }
+  :root[data-theme="neat"] .ncard > .card { padding: 16px 20px; }
+  :root[data-theme="neat"] .flow { padding: 20px; }
+}
 </style>
 </head>
 <body data-fx="max">
@@ -1286,6 +1574,20 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     if (text != null) n.textContent = String(text);
     return n;
   };
+  // neat 흐름 격자는 창 폭에 따라 줄이 바뀐다. 줄의 첫 칸에 표시를 달아 앞 점으로 가는 연결선을 끊는다.
+  function markNflowRows(grids) {
+    if (!grids || typeof grids.forEach !== 'function') return;
+    Array.prototype.forEach.call(grids, grid => {
+      const cells = Array.prototype.slice.call(grid.children || []);
+      let rowTop = null;
+      cells.forEach((cell, i) => {
+        const top = cell.offsetTop;
+        const start = i > 0 && top !== rowTop;
+        if (cell.classList) cell.classList.toggle('nflow-row-start', start);
+        if (i === 0 || start) rowTop = top;
+      });
+    });
+  }
   const iconEl = (name, cls) => {
     const svg = document.createElementNS(NS, 'svg');
     if (cls) svg.setAttribute('class', cls);
@@ -1497,9 +1799,16 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   // ---- 머리말 ----
   const eyebrow = $('eyebrow');
   eyebrow.hidden = false;
+  eyebrow.dataset.st = 'now';
   if (nowList.length) $('eyebrowText').textContent = L.eyebrowNow(nowList[0].label);
-  else if (blockedList.length) $('eyebrowText').textContent = L.eyebrowBlocked(blockedList[0].label);
-  else if (total && doneList.length === total) $('eyebrowText').textContent = L.allDone;
+  else if (blockedList.length) {
+    eyebrow.dataset.st = 'blocked';
+    $('eyebrowText').textContent = L.eyebrowBlocked(blockedList[0].label);
+  }
+  else if (total && doneList.length === total) {
+    eyebrow.dataset.st = 'done';
+    $('eyebrowText').textContent = L.allDone;
+  }
   else eyebrow.hidden = true;
 
   swap($('h1'), h1 => {
@@ -1665,6 +1974,31 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   });
 
   // ---- 흐름도 ----
+  // neat 는 절대 위치 캔버스 대신 레인마다 칸 격자 하나를 그린다 (R16). 나머지 테마는 아래 경로 그대로다.
+  function neatFlow(canvas) {
+    const root = el('div', 'nflow');
+    for (let i = 0; i < laneCount; i++) {
+      const list = items.filter(it => it.lane === i).sort((a, b) => a.col - b.col);
+      if (!list.length) continue;
+      const lane = el('div', 'nflow-lane');
+      if (lanes[i]) lane.appendChild(el('div', 'nflow-lane-name', lanes[i]));
+      const grid = el('ol', 'nflow-grid');
+      list.forEach(it => {
+        const step = el('li', 'nflow-step ' + it.state);
+        step.appendChild(el('span', 'nflow-dot', NODE_ICON[it.state] || '○'));
+        step.appendChild(el('span', 'nflow-label', it.label));
+        step.appendChild(el('span', 'nflow-sub', it.sub || ''));
+        const when = nodeWhen(it);
+        if (when) {
+          step.appendChild(el('span', 'nflow-when' + (when.pending ? ' when-now' : '') + (when.past ? ' when-past' : ''), when.text));
+        }
+        grid.appendChild(step);
+      });
+      lane.appendChild(grid);
+      root.appendChild(lane);
+    }
+    canvas.appendChild(root);
+  }
   const cols = items.reduce((m, i) => Math.max(m, i.col), 0) + 1;
   const avail = $('flow').clientWidth - 32;
   const COLW = avail > 0 ? Math.max(118, Math.min(150, Math.floor(avail / cols))) : 150;
@@ -1678,6 +2012,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   const keepScroll = prevStates == null ? store.get(KEY + ':scroll') : flow.scrollLeft;
 
   swap(canvasEl, canvas => {
+  if (neatTheme()) { neatFlow(canvas); return; }
   Array.from({ length: laneCount }, (_, i) => lanes[i] || '').forEach((name, i) => {
     const inLane = items.filter(it => it.lane === i);
     const cls = inLane.some(it => it.state === 'blocked') ? 'blocked'
@@ -1747,6 +2082,8 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   });
   });
   if (typeof keepScroll === 'number') flow.scrollLeft = keepScroll;
+  // swap 은 문서에 붙지 않은 사본을 채우므로, 줄 위치는 붙은 뒤에 잰다.
+  if (neatTheme()) markNflowRows(canvasEl.querySelectorAll ? canvasEl.querySelectorAll('.nflow-grid') : []);
 
   // ---- 카드 ----
   swap($('cards'), cards => {
@@ -1754,6 +2091,14 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     const h = el('h2', headCls);
     h.appendChild(el('span', 'ic', glyph));
     h.appendChild(document.createTextNode(title));
+    // neat 는 완료된 작업을 카드 하나 안의 목록 행으로 묶는다 (R17).
+    if (neatTheme() && headCls === 'done') {
+      cards.appendChild(h);
+      const group = el('div', 'ncard');
+      list.forEach(it => group.appendChild(cardEl(it, cardCls(it))));
+      cards.appendChild(group);
+      return;
+    }
     cards.appendChild(h);
     list.forEach(it => cards.appendChild(cardEl(it, cardCls(it))));
   }
@@ -2480,15 +2825,25 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(() => store.set(KEY + ':scroll', flow.scrollLeft), 200);
   });
+  let nflowFrame = 0;
+  if (typeof window !== 'undefined') window.addEventListener('resize', () => {
+    if (!neatTheme() || nflowFrame) return;
+    nflowFrame = requestAnimationFrame(() => {
+      nflowFrame = 0;
+      const canvas = $('canvas');
+      if (canvas && canvas.querySelectorAll) markNflowRows(canvas.querySelectorAll('.nflow-grid'));
+    });
+  });
 
   // ---- 테마와 키 ----
   const rootEl = typeof document !== 'undefined' ? document.documentElement : null;
-  const NAMED_THEMES = ['neon', 'synthwave', 'matrix', 'nord', 'paper', 'sakura', 'ink'];
+  const NAMED_THEMES = ['neon', 'synthwave', 'matrix', 'nord', 'paper', 'sakura', 'ink', 'neat'];
   const themeBtn = $('theme');
   const scrimEl = $('scrim');
   function themeKey() {
     return rootEl && rootEl.dataset ? (rootEl.dataset.theme || '') : '';
   }
+  function neatTheme() { return themeKey() === 'neat'; }
   function glassTheme() { return NAMED_THEMES.indexOf(themeKey()) < 0; }
   function systemDark() {
     return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;

@@ -11,7 +11,7 @@ ALLOWED = {
     'view': ('html', 'band', 'statusline'),
     'hud': ('on', 'off'),
     'divider': ('on', 'off'),
-    'theme': ('system', 'light', 'dark', 'neon', 'synthwave', 'matrix', 'nord', 'paper', 'sakura', 'ink'),
+    'theme': ('system', 'light', 'dark', 'neon', 'synthwave', 'matrix', 'nord', 'paper', 'sakura', 'ink', 'neat'),
     'font': ('default', 'pretendard', 'noto-sans', 'plex-sans', 'gothic-a1', 'nanum-gothic', 'noto-serif', 'nanum-myeongjo', 'hahmlet', 'gowun-batang', 'do-hyeon', 'black-han-sans'),
 }
 KEYS = '|'.join(ALLOWED)

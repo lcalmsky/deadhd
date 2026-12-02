@@ -1,7 +1,7 @@
 ---
 name: deadhd
 description: Show a live checklist page of what this session has done, is doing now, and has left, opened beside the terminal and kept updated while the task runs. Use when the user types /deadhd or $deadhd, or asks "지금 뭐 하고 있어", "진행 상황 띄워줘", "체크리스트로 보여줘", or asks "what are you doing now", "show progress", "show me a checklist".
-argument-hint: "[setup] [hub [--clean]] [-b|-s|-c] [--open auto|orca|browser|desktop] [--target auto|orca|imshare|artifact] [--view html|band|statusline] [--theme system|light|dark|neon|synthwave|matrix|nord|paper|sakura|ink] [--font default|pretendard|noto-sans|plex-sans|gothic-a1|nanum-gothic|noto-serif|nanum-myeongjo|hahmlet|gowun-batang|do-hyeon|black-han-sans] [off]"
+argument-hint: "[setup] [hub [--clean]] [-b|-s|-c] [--open auto|orca|browser|desktop] [--target auto|orca|imshare|artifact] [--view html|band|statusline] [--theme system|light|dark|neon|synthwave|matrix|nord|paper|sakura|ink|neat] [--font default|pretendard|noto-sans|plex-sans|gothic-a1|nanum-gothic|noto-serif|nanum-myeongjo|hahmlet|gowun-batang|do-hyeon|black-han-sans] [off]"
 ---
 
 # deadhd
@@ -127,7 +127,7 @@ Writing rules for all text in the data:
 ## Render
 
 ```bash
-python3 <skill-dir>/render.py [--view html|band|statusline] [--page] [--theme system|light|dark|neon|synthwave|matrix|nord|paper|sakura|ink] [--font <preset>] /tmp/deadhd-<slug>.json /tmp/deadhd-<slug>.html
+python3 <skill-dir>/render.py [--view html|band|statusline] [--page] [--theme system|light|dark|neon|synthwave|matrix|nord|paper|sakura|ink|neat] [--font <preset>] /tmp/deadhd-<slug>.json /tmp/deadhd-<slug>.html
 ```
 
 It applies the saved theme and font preset, and the `--theme` and `--font` values instead when this run has one. The view is the first of these that exists: `--view`, the view the state file records for this session, the saved one, and `html`. It validates the data and exits 1 with the reason when a field is wrong; fix the JSON and rerun. Reuse the same two paths for the rest of this conversation. Never edit the HTML by hand.

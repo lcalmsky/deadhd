@@ -2349,6 +2349,20 @@ class TemplateThemeTest(unittest.TestCase):
         self.assertIn(':root[data-theme="dark"]', html)
         self.assertIn('--bg: #07080d', html)
 
+    def test_neat_theme_renders_with_its_own_tokens(self):
+        self.tmp = tempfile.mkdtemp(prefix='progress-theme-neat-test-')
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        out = os.path.join(self.tmp, 'out.html')
+        r = run_render(EXAMPLE, out, theme='neat')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(out, encoding='utf-8') as f:
+            html = f.read()
+        self.assertIn('data-theme="neat"', html)
+        self.assertIn(':root[data-theme="neat"]', html)
+        self.assertIn('--bg:#f7f7f8', html)
+        self.assertIn('--card:#ffffff', html)
+        self.assertIn('--now:#50b4ff', html)
+
     def test_stall_swatch_is_hatched_as_well_as_colored(self):
         with open(TEMPLATE, encoding='utf-8') as f:
             tpl = f.read()
@@ -6792,7 +6806,7 @@ class GlassRulesTest(unittest.TestCase):
         for name, text in (('page', self.page), ('hub', self.hub)):
             with self.subTest(template=name):
                 self.assertNotIn(':root:where(:not([data-theme])', text)
-                self.assertIn("['neon', 'synthwave', 'matrix', 'nord', 'paper', 'sakura', 'ink']", text)
+                self.assertIn("['neon', 'synthwave', 'matrix', 'nord', 'paper', 'sakura', 'ink', 'neat']", text)
                 self.assertIn('function glassTheme()', text)
         self.assertIn(':root .card', self.page)
         self.assertIn(':root .tile', self.hub)
@@ -7046,6 +7060,44 @@ class UnifiedThemeTest(unittest.TestCase):
             with self.subTest(template=name):
                 self.assertIn('id="st-done"', text)
                 self.assertIn('<use href="#st-', text)
+
+
+@unittest.skipUnless(os.path.exists(CHROME), 'Chrome 이 없어 neat 흐름 검사를 건너뛴다')
+class NeatFlowBrowserTest(unittest.TestCase):
+    ROWS = ("Array.from(document.querySelectorAll('#canvas .nflow-grid')).flatMap(g => "
+            "Array.from(g.children).map((c, i, a) => "
+            "[i > 0 && c.offsetTop !== a[i - 1].offsetTop ? 1 : 0, "
+            "c.classList.contains('nflow-row-start') ? 1 : 0]))")
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='deadhd-neat-flow-')
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        out = os.path.join(self.tmp, 'page.html')
+        r = run_render(EXAMPLE, out, theme='neat', session='neat-flow',
+                       env_extra={'DEADHD_STATE_DIR': self.tmp, 'DEADHD_NOW': FIXED_NOW})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.cdp = ChromeCDP()
+        self.addCleanup(self.cdp.close)
+        self.cdp.viewport(1440)
+        self.cdp.goto(pathlib.Path(out).as_uri())
+
+    def rows(self):
+        return self.cdp.evaluate(self.ROWS)
+
+    def test_flow_grid_and_done_group_render(self):
+        self.assertGreater(self.cdp.evaluate("document.querySelectorAll('#canvas ol.nflow-grid > li').length"), 0)
+        self.assertGreater(self.cdp.evaluate("document.querySelectorAll('div.ncard > .card').length"), 0)
+
+    def test_row_marks_follow_window_resize(self):
+        for width in (1440, 520, 375, 1440):
+            with self.subTest(width=width):
+                self.cdp.viewport(width)
+                self.cdp.evaluate("window.dispatchEvent(new Event('resize'))")
+                time.sleep(0.2)
+                rows = self.rows()
+                self.assertTrue(rows)
+                self.assertEqual([m for _, m in rows], [a for a, _ in rows],
+                                 '%dpx 에서 줄 시작 표시가 실제 줄바꿈과 다르다: %r' % (width, rows))
 
 
 @unittest.skipUnless(os.path.exists(CHROME), 'Chrome 이 없어 폭 검사를 건너뛴다')
