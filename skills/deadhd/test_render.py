@@ -16,6 +16,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+import zlib
 from datetime import datetime, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -6407,6 +6408,13 @@ class ChromeCDP:
             'expression': expression, 'returnByValue': True})
         return result['result']['result'].get('value')
 
+    def screenshot(self, clip):
+        result = self.call('Page.captureScreenshot', {
+            'format': 'png',
+            'clip': {'x': clip[0], 'y': clip[1], 'width': clip[2], 'height': clip[3], 'scale': 1},
+        })
+        return base64.b64decode(result['result']['data'])
+
     def close(self):
         try:
             self.proc.kill()
@@ -6416,35 +6424,156 @@ class ChromeCDP:
         shutil.rmtree(self.dir, True)
 
 
+def png_pixels(data):
+    """Chrome 이 돌려준 8비트 PNG(RGB 또는 RGBA)를 행 단위 픽셀로 푼다."""
+    assert data[:8] == b'\x89PNG\r\n\x1a\n', 'PNG 가 아니다'
+    pos, idat, width, height, channels = 8, b'', 0, 0, 0
+    while pos < len(data):
+        length = struct.unpack('>I', data[pos:pos + 4])[0]
+        kind = data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if kind == b'IHDR':
+            width, height, depth, color = struct.unpack('>IIBB', body[:10])
+            assert depth == 8 and color in (2, 6), (depth, color)
+            channels = 3 if color == 2 else 4
+        elif kind == b'IDAT':
+            idat += body
+        elif kind == b'IEND':
+            break
+    raw = zlib.decompress(idat)
+    stride, bpp = width * channels, channels
+    rows, prev, i = [], bytearray(stride), 0
+    for _ in range(height):
+        kind = raw[i]
+        i += 1
+        line = bytearray(raw[i:i + stride])
+        i += stride
+        if kind == 1:
+            for x in range(bpp, stride):
+                line[x] = (line[x] + line[x - bpp]) & 255
+        elif kind == 2:
+            for x in range(stride):
+                line[x] = (line[x] + prev[x]) & 255
+        elif kind == 3:
+            for x in range(stride):
+                left = line[x - bpp] if x >= bpp else 0
+                line[x] = (line[x] + ((left + prev[x]) >> 1)) & 255
+        elif kind == 4:
+            for x in range(stride):
+                a = line[x - bpp] if x >= bpp else 0
+                b = prev[x]
+                c = prev[x - bpp] if x >= bpp else 0
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                guess = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[x] = (line[x] + guess) & 255
+        elif kind != 0:
+            raise AssertionError('PNG 필터 %d' % kind)
+        rows.append(bytes(line))
+        prev = line
+    return channels, width, height, rows
+
+
+def pixel_luminance(rgb):
+    r, g, b = (srgb_channel(value) for value in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def pixel_contrast(text_rgb, pixel_rgb):
+    a, b = pixel_luminance(text_rgb), pixel_luminance(pixel_rgb)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def hide_pixel_noise(cdp):
+    cdp.evaluate(
+        "(()=>{const s=document.createElement('style');"
+        "s.textContent='.viewbar,.theme,.keyhint,.notice,.stars,.ic-sm,.card h3::before"
+        "{visibility:hidden!important}';"
+        "document.head.appendChild(s);})()")
+
+
+def measure_worst_contrast(cdp, selector, limit=12):
+    """요소를 화면 가운데로 옮기고 글자를 지운 뒤, 그 뒤 실제 픽셀 가운데 가장 나쁜 대비를 잰다."""
+    count = cdp.evaluate('document.querySelectorAll(%s).length' % json.dumps(selector))
+    worst, where = 99.0, ''
+    for index in range(min(count, limit)):
+        info = cdp.evaluate(
+            "(()=>{const e=document.querySelectorAll(%s)[%d];if(!e)return null;"
+            "e.scrollIntoView({block:'center'});"
+            "const range=document.createRange();range.selectNodeContents(e);"
+            "const r=range.getBoundingClientRect();if(r.width<4||r.height<1)return null;"
+            "const c=getComputedStyle(e).color;"
+            "e.style.color='transparent';"
+            "e.querySelectorAll('*').forEach(x=>x.style.color='transparent');"
+            "return [r.x,r.y,r.width,r.height,c,window.scrollX,window.scrollY,"
+            "e.textContent.slice(0,24)];})()" % (json.dumps(selector), index))
+        if not info:
+            continue
+        x, y, width, height, color, scroll_x, scroll_y, text = info
+        if y < 0:
+            height += y
+            y = 0
+        if width < 4 or height < 1:
+            continue
+        clip = [x + scroll_x, y + scroll_y, min(width, 400), min(height, 60)]
+        png = cdp.screenshot(clip)
+        cdp.evaluate(
+            "(()=>{const e=document.querySelectorAll(%s)[%d];"
+            "e.style.color='';e.querySelectorAll('*').forEach(x=>x.style.color='');})()"
+            % (json.dumps(selector), index))
+        channels, w, h, rows = png_pixels(png)
+        values = [int(v) for v in re.findall(r'[\d.]+', color)[:3]]
+        for row in rows:
+            for px in range(0, w * channels, channels):
+                value = pixel_contrast(values, (row[px], row[px + 1], row[px + 2]))
+                if value < worst:
+                    worst = value
+                    where = '%s %s' % (selector, text)
+    return worst, where
+
+
 GLASS_TOKENS = {
     '--bg': '#EDF1F7', '--glow-1': '#5C9CFF', '--glow-2': '#B9D4FF', '--glow-3': '#2B74E6',
-    '--ink': '#191F28', '--body': '#4E5968', '--muted': '#6B7684',
+    '--ink': '#191F28', '--body': '#333D4B', '--muted': '#4E5968',
     '--accent': '#191F28', '--accent-ink': '#191F28', '--accent-fill': '#191F28',
-    '--accent-soft': 'rgba(25,31,40,.08)', '--req': '#E45600',
-    '--glass-hi': 'rgba(255,255,255,.62)', '--glass-lo': 'rgba(255,255,255,.28)',
+    '--accent-soft': 'rgba(25,31,40,.08)', '--req': '#A63F00', '--err': '#B00E28', '--ok': '#0A7F5A',
+    '--dot-done': '#10B981', '--dot-now': '#F59E0B', '--dot-side': '#8B5CF6', '--dot-blocked': '#EF4444',
+    '--glass-hi': 'rgba(255,255,255,.72)', '--glass-lo': 'rgba(255,255,255,.50)',
     '--part-hi': 'rgba(255,255,255,.66)', '--part-lo': 'rgba(255,255,255,.30)',
-    '--sel-hi': 'rgba(255,255,255,.95)', '--sel-lo': 'rgba(255,255,255,.75)',
+    '--hover-hi': 'rgba(255,255,255,.86)', '--hover-lo': 'rgba(255,255,255,.56)',
+    '--sel-hi': 'rgba(255,255,255,.98)', '--sel-lo': 'rgba(255,255,255,.86)',
+    '--now-hi': 'rgba(255,255,255,.82)', '--now-lo': 'rgba(255,255,255,.62)',
     '--pri-hi': 'rgba(51,61,75,.96)', '--pri-lo': 'rgba(25,31,40,.96)', '--on-pri': '#FFFFFF',
-    '--edge': 'rgba(255,255,255,.8)', '--edge-top': '#FFFFFF', '--edge-sel': 'rgba(25,31,40,.35)',
+    '--edge': 'rgba(255,255,255,.8)', '--edge-top': '#FFFFFF',
+    '--line': 'rgba(25,31,40,.12)',
     '--shadow': '0 20px 50px rgba(25,31,40,.10)', '--part-shadow': '0 2px 10px rgba(25,31,40,.06)',
-    '--sel-shadow': '0 6px 20px rgba(25,31,40,.12)', '--pri-shadow': '0 8px 22px rgba(25,31,40,.22)',
+    '--sel-shadow': '0 12px 28px rgba(25,31,40,.16)',
+    '--now-shadow': '0 28px 60px rgba(25,31,40,.18)',
+    '--pri-shadow': '0 8px 22px rgba(25,31,40,.22)',
     '--kbd-line': 'rgba(25,31,40,.14)', '--tint': 'rgba(255,255,255,0)',
     '--bar-tint': 'rgba(255,255,255,.35)', '--blur': '22px',
 }
 GLASS_TOKENS_DARK = {
     '--bg': '#0A0D14', '--glow-1': '#1D56C4', '--glow-2': '#0F2A5E', '--glow-3': '#3C82F0',
-    '--ink': '#FFFFFF', '--body': '#B3B8C2', '--muted': '#888D97',
+    '--ink': '#FFFFFF', '--body': '#C9CDD4', '--muted': '#A3A8B2',
     '--accent': '#FFFFFF', '--accent-ink': '#FFFFFF', '--accent-fill': '#FFFFFF',
-    '--accent-soft': 'rgba(255,255,255,.1)', '--req': '#FFBB2F',
+    '--accent-soft': 'rgba(255,255,255,.1)', '--req': '#FFBB2F', '--err': '#FF8A94', '--ok': '#4ADE9F',
+    '--dot-done': '#34D399', '--dot-now': '#FBBF24', '--dot-side': '#A78BFA', '--dot-blocked': '#F87171',
     '--glass-hi': 'rgba(255,255,255,.12)', '--glass-lo': 'rgba(255,255,255,.04)',
     '--part-hi': 'rgba(255,255,255,.10)', '--part-lo': 'rgba(255,255,255,.03)',
-    '--sel-hi': 'rgba(255,255,255,.24)', '--sel-lo': 'rgba(255,255,255,.12)',
+    '--hover-hi': 'rgba(255,255,255,.14)', '--hover-lo': 'rgba(255,255,255,.06)',
+    '--sel-hi': 'rgba(255,255,255,.16)', '--sel-lo': 'rgba(255,255,255,.08)',
+    '--now-hi': 'rgba(255,255,255,.14)', '--now-lo': 'rgba(255,255,255,.06)',
     '--pri-hi': 'rgba(255,255,255,.96)', '--pri-lo': 'rgba(225,228,234,.92)', '--on-pri': '#191F28',
-    '--edge': 'rgba(255,255,255,.14)', '--edge-top': 'rgba(255,255,255,.3)', '--edge-sel': 'rgba(255,255,255,.5)',
+    '--edge': 'rgba(255,255,255,.14)', '--edge-top': 'rgba(255,255,255,.3)',
+    '--line': 'rgba(255,255,255,.12)',
     '--shadow': '0 20px 50px rgba(0,0,0,.5)', '--part-shadow': '0 2px 10px rgba(0,0,0,.25)',
-    '--sel-shadow': '0 6px 20px rgba(0,0,0,.35)', '--pri-shadow': '0 8px 22px rgba(0,0,0,.4)',
-    '--kbd-line': 'rgba(255,255,255,.2)', '--tint': 'rgba(0,0,0,.25)',
-    '--bar-tint': 'rgba(0,0,0,.5)', '--blur': '22px',
+    '--sel-shadow': '0 12px 28px rgba(0,0,0,.45)',
+    '--now-shadow': '0 28px 60px rgba(0,0,0,.55)',
+    '--pri-shadow': '0 8px 22px rgba(0,0,0,.4)',
+    '--kbd-line': 'rgba(255,255,255,.2)', '--tint': 'rgba(0,0,0,.60)',
+    '--bar-tint': 'rgba(0,0,0,.6)', '--blur': '22px',
 }
 GLASS_SCOPE = ':root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"])'
 
@@ -6464,24 +6593,6 @@ def first_block(text, selector):
 def hex_channels(value):
     h = value.lstrip('#')
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-
-
-def rgba_channels(value):
-    m = re.match(r'rgba\((\d+),(\d+),(\d+),([\d.]+)\)', value)
-    assert m, value
-    return tuple(int(m.group(i)) for i in (1, 2, 3)), float(m.group(4))
-
-
-def blend_over(panel, under):
-    color, alpha = rgba_channels(panel)
-    return tuple(color[i] * alpha + under[i] * (1 - alpha) for i in range(3))
-
-
-def contrast_on_channels(foreground, background):
-    lf = relative_luminance(foreground)
-    lb = (0.2126 * srgb_channel(background[0]) + 0.7152 * srgb_channel(background[1])
-          + 0.0722 * srgb_channel(background[2]))
-    return (max(lf, lb) + 0.05) / (min(lf, lb) + 0.05)
 
 
 class GlassRulesTest(unittest.TestCase):
@@ -6557,29 +6668,60 @@ class GlassRulesTest(unittest.TestCase):
                     self.assertNotIn('submit', rule.lower())
                     self.assertNotIn('.btn', rule)
 
-    def test_contrast_on_the_panel_where_it_is_most_transparent(self):
-        # 새 판은 반투명 그라데이션이라 아래 glow 세기에 따라 대비가 달라진다.
-        # 글자가 놓이는 판의 옅은 끝(--glass-lo)을 페이지 바탕 위에 얹은 값을 기준으로 잡는다.
-        light = first_block(self.css, ':root')
-        dark = first_block(self.css, ':root[data-theme="dark"]')
-        light_panel = blend_over(light['--glass-lo'], hex_channels(light['--bg']))
-        dark_base = blend_over(dark['--tint'], hex_channels(dark['--bg']))
-        dark_panel = blend_over(dark['--glass-lo'], dark_base)
-        cases = [
-            ('light', light, light_panel, 6.50, 4.22, 15.14),
-            ('dark', dark, dark_panel, 9.29, 5.55, 18.50),
-        ]
-        for name, tokens, panel, want_body, want_muted, want_accent in cases:
-            with self.subTest(mode=name):
-                body = contrast_on_channels(tokens['--body'], panel)
-                muted = contrast_on_channels(tokens['--muted'], panel)
-                accent = contrast_on_channels(tokens['--accent-ink'], panel)
-                self.assertGreaterEqual(body, 4.5)
-                self.assertGreaterEqual(accent, 4.5)
-                self.assertGreaterEqual(muted, 3.0)
-                self.assertAlmostEqual(body, want_body, delta=0.1)
-                self.assertAlmostEqual(muted, want_muted, delta=0.1)
-                self.assertAlmostEqual(accent, want_accent, delta=0.1)
+    def test_anywhere_is_limited_to_inline_code_and_links(self):
+        for name, text in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(template=name):
+                body = re.search(r'\nbody \{(.*?)\n\}', text, re.S).group(1)
+                self.assertIn('word-break: keep-all', body)
+                self.assertIn('overflow-wrap: break-word', body)
+            for selector, block in re.findall(r'([^{}]+)\{([^}]*)\}', text):
+                if 'overflow-wrap: anywhere' not in block:
+                    continue
+                with self.subTest(template=name, selector=selector.strip()[:60]):
+                    self.assertTrue(
+                        re.search(r'\.mono|\ba\b|code', selector),
+                        'W1: 본문·제목·문단·표 칸 밖에서 anywhere 를 썼다: ' + selector.strip()[:80])
+
+    def test_pressables_sit_at_least_eight_apart(self):
+        rules = []
+        for selector in ('.seg-ctl', '.viewbar'):
+            block = re.search(re.escape(selector) + r'\s*\{(.*?)\}', self.page, re.S).group(1)
+            rules.append((selector, block))
+        hub_gap = re.search(r'\.hub-btn:not\(\[hidden\]\) \+ \.star-btn \{([^}]*)\}',
+                            self.page).group(1)
+        self.assertGreaterEqual(int(re.search(r'gap:\s*(\d+)px', rules[0][1]).group(1)), 8)
+        self.assertGreaterEqual(int(re.search(r'gap:\s*(\d+)px', rules[1][1]).group(1)), 8)
+        self.assertGreaterEqual(int(re.search(r'margin-left:\s*(\d+)px', hub_gap).group(1)), 8)
+
+    def test_current_items_and_hover_draw_no_line(self):
+        current = re.search(re.escape(GLASS_SCOPE + ' .card.is-current') + r'\s*\{(.*?)\}',
+                            self.page, re.S).group(1)
+        now = re.search(re.escape(GLASS_SCOPE + ' .card.now') + r'\s*\{(.*?)\}',
+                        self.page, re.S).group(1)
+        self.assertIn('outline: none', current)
+        self.assertIn('--now-hi', current)
+        self.assertNotIn('inset 0 0 0 1.5px', now)
+        self.assertNotIn('outline', now)
+        self.assertIn('--now-shadow', now)
+        hover = re.search(re.escape(GLASS_SCOPE + ' .tile:hover') + r'\s*\{(.*?)\}',
+                          self.hub, re.S).group(1)
+        picked = re.search(re.escape(GLASS_SCOPE + ' .tile.is-current') + r'\s*\{(.*?)\}',
+                           self.hub, re.S).group(1)
+        self.assertNotIn('--edge-sel', hover)
+        self.assertIn('--hover-hi', hover)
+        self.assertIn('outline: none', picked)
+        self.assertIn('--now-hi', picked)
+
+    def test_keyboard_focus_draws_a_two_pixel_accent_line(self):
+        for name, text in (('page', self.page), ('hub', self.hub)):
+            section = text[text.index('유리 판: system'):]
+            with self.subTest(template=name):
+                self.assertIn('outline: 2px solid var(--accent); outline-offset: 2px;', section)
+
+    def test_warning_text_uses_the_warning_color(self):
+        section = self.page[self.page.index('유리 판: system'):]
+        rule = re.search(r'\.card \.ask b[^{]*\{(.*?)\}', section, re.S).group(1)
+        self.assertIn('color: var(--req)', rule)
 
     def test_backdrop_lays_only_blue_glows(self):
         for name, text in (('page', self.page), ('hub', self.hub)):
@@ -6658,6 +6800,55 @@ class GlassNoHorizontalScrollTest(unittest.TestCase):
                         '%s %dpx 에서 가로로 넘친다: %d > %d'
                         % (name, width, scroll_width, client_width))
 
+    def test_extreme_content_has_no_horizontal_scroll(self):
+        data = load_example()
+        data['title'] = ('결제 웹훅 재시도 큐 도입과 스테이징 검증 국제 결제 수단 열두 개를 한 번에 넘기는 '
+                         '긴 제목의 줄바꿈을 확인하는 문장입니다') * 2
+        data['goal'] = '가' * 120
+        for item in data['items']:
+            if item.get('state') == 'now':
+                item['evidence'] = [
+                    {'text': 'deploy/2026/10/03/application-very-long-directory-name-with-many-segments/'
+                             'src/components/payments/retry-queue/worker/handler.ts', 'mono': True},
+                    {'text': 'https://example.com/search?q=%ED%99%94%EC%9D%B4%ED%8A%B8%EB%B3%B4%EB%93%9C'
+                             '&lang=ko&page=2', 'mono': True},
+                    {'text': '#FF2BD6 #E45600 #3182F6 #10B981 #8B5CF6 #F59E0B #191F28 #EDF1F7',
+                     'mono': True},
+                ]
+                break
+        fixture = os.path.join(self.tmp, 'extreme.json')
+        with open(fixture, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False)
+        pages = {}
+        for theme in ('light', 'dark'):
+            out = os.path.join(self.tmp, 'extreme-%s.html' % theme)
+            r = run_render(fixture, out, theme=theme, session='extreme-' + theme,
+                           env_extra={'DEADHD_STATE_DIR': self.state_dir, 'DEADHD_NOW': FIXED_NOW})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            pages[theme] = pathlib.Path(out).as_uri()
+        cdp = ChromeCDP()
+        self.addCleanup(cdp.close)
+        for theme, url in pages.items():
+            for width in (375, 768, 1023, 1440):
+                with self.subTest(theme=theme, width=width):
+                    cdp.viewport(width)
+                    cdp.goto(url)
+                    scroll_width, client_width, wide = cdp.evaluate(
+                        "[document.documentElement.scrollWidth, document.documentElement.clientWidth,"
+                        " [...document.querySelectorAll('body *')].filter(e => {"
+                        "  const r = e.getBoundingClientRect();"
+                        "  if (r.width === 0 || r.right <= document.documentElement.clientWidth + 1) return false;"
+                        "  if (e.closest('.flow,.bd-scroll,.keys')) return false;"
+                        "  const pos = getComputedStyle(e).position;"
+                        "  if (pos === 'fixed' || (pos === 'absolute' && e.closest('.aurora,.stars,.backdrop'))) return false;"
+                        "  return true;"
+                        " }).map(e => (e.className || e.tagName) + ':' + Math.round(e.getBoundingClientRect().right))]")
+                    self.assertLessEqual(scroll_width, client_width,
+                                         '긴 내용이 %dpx 에서 가로로 넘친다: %d > %d'
+                                         % (width, scroll_width, client_width))
+                    self.assertEqual(wide, [], '긴 내용이 %dpx 에서 칸 밖으로 나간다: %s'
+                                     % (width, wide[:5]))
+
     def test_theme_button_sits_inside_the_nav_row(self):
         cdp = ChromeCDP()
         self.addCleanup(cdp.close)
@@ -6675,6 +6866,60 @@ class GlassNoHorizontalScrollTest(unittest.TestCase):
                 self.assertGreaterEqual(ty, by, '테마 버튼이 탐색 줄 위로 나갔다')
                 self.assertLessEqual(tright, bright, '테마 버튼이 탐색 줄 오른쪽 밖으로 나갔다')
                 self.assertLessEqual(tbottom, bbottom, '테마 버튼이 탐색 줄 아래로 튀어나왔다')
+
+
+@unittest.skipUnless(os.path.exists(CHROME), 'Chrome 이 없어 대비 측정을 건너뛴다')
+class GlassPixelContrastTest(unittest.TestCase):
+    """C10: 가장 진한 배경 빛 위에서 실제로 그린 픽셀의 가장 나쁜 대비를 잰다."""
+
+    ROLES = (
+        ('본문', '.card p', 4.5),
+        ('제목', '.card h3', 4.5),
+        ('보조', '.card .ev span', 3.0),
+        ('경고', '.card .ask b', 4.5),
+    )
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='deadhd-contrast-')
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        state = os.path.join(self.tmp, 'state')
+        os.makedirs(state)
+        data = load_example()
+        for item in data['items']:
+            if item.get('state') == 'now':
+                item['state'] = 'blocked'
+                item['ask'] = '권한 승인을 기다리고 있어요'
+                break
+        fixture = os.path.join(self.tmp, 'data.json')
+        with open(fixture, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False)
+        self.pages = {}
+        for theme in ('light', 'dark'):
+            out = os.path.join(self.tmp, 'page-%s.html' % theme)
+            r = run_render(fixture, out, theme=theme, session='contrast-' + theme,
+                           env_extra={'DEADHD_STATE_DIR': state, 'DEADHD_NOW': FIXED_NOW})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.pages[theme] = out
+
+    def test_text_meets_c10_on_the_rendered_glow(self):
+        cdp = ChromeCDP()
+        self.addCleanup(cdp.close)
+        for theme in ('light', 'dark'):
+            url = pathlib.Path(self.pages[theme]).as_uri()
+            for width in (375, 1440):
+                cdp.viewport(width, 812 if width == 375 else 1000)
+                cdp.goto(url)
+                # 처음 그릴 때 지금 카드를 부드럽게 가운데로 옮기므로, 자리가 굳은 뒤에 잰다.
+                cdp.evaluate("window.scrollTo({top:0,left:0,behavior:'instant'})")
+                time.sleep(0.4)
+                hide_pixel_noise(cdp)
+                for role, selector, limit in self.ROLES:
+                    worst, where = measure_worst_contrast(cdp, selector)
+                    with self.subTest(theme=theme, width=width, role=role):
+                        self.assertGreaterEqual(
+                            worst, limit,
+                            '%s %s %dpx %s 의 최저 대비 %.2f < %.1f (%s)'
+                            % (theme, role, width, selector, worst, limit, where))
 
 
 if __name__ == '__main__':

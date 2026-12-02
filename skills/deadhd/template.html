@@ -29,7 +29,7 @@ body {
   color: var(--ink);
   font-family: var(--f-body), -apple-system, "Apple SD Gothic Neo", sans-serif;
   word-break: keep-all;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   line-height: 1.6;
   min-height: 100vh;
   overflow-x: hidden;
@@ -66,7 +66,7 @@ body {
 }
 .hub-btn:hover { color: var(--ink); border-color: color-mix(in srgb, var(--now) 40%, transparent); }
 .hub-btn:focus-visible { outline: 2px solid var(--now); outline-offset: 2px; }
-.hub-btn:not([hidden]) + .star-btn { margin-left: 6px; }
+.hub-btn:not([hidden]) + .star-btn { margin-left: 8px; }
 
 /* ---------- 배경 ---------- */
 .aurora, .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0; transition: opacity .8s; }
@@ -111,7 +111,7 @@ h1 .key a { color: inherit; text-decoration: none; }
 
 .goal {
   position: relative;
-  display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; row-gap: 6px;
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 6px;
   margin: 4px 0 16px; padding: 2px 0 2px 16px;
 }
 .goal::before {
@@ -466,7 +466,7 @@ footer { margin-top: 48px; color: var(--ink-3); font-size: 12px; text-align: cen
 @media (max-width: 720px) {
   main { padding-top: 28px; }
   .progress { grid-template-columns: 1fr; gap: 8px; }
-  .goal { grid-template-columns: 1fr; row-gap: 4px; }
+  .goal { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
   .goal-tag { justify-self: start; }
   .goal-row:not(:first-child) .goal-tag { margin-top: 8px; }
 }
@@ -478,13 +478,13 @@ footer { margin-top: 48px; color: var(--ink-3); font-size: 12px; text-align: cen
 /* ---------- 컴팩트 보기 ---------- */
 /* 버튼 줄 폭은 main(max-width 1040px)·#compact[data-o] 와 함께 바꾼다 */
 .viewbar {
-  position: relative; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  position: relative; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   max-width: 1040px; margin: 0 auto; padding: 14px 16px 0;
 }
 .viewbar[data-o="port"] { max-width: 520px; }
 .viewbar[data-o="land"] { max-width: 1100px; }
 .seg-ctl {
-  display: inline-flex; padding: 2px; gap: 1px; border-radius: 999px;
+  display: inline-flex; padding: 2px; gap: 8px; border-radius: 999px;
   background: transparent; border: 1px solid var(--card-line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
 }
 .seg-ctl button {
@@ -870,7 +870,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 .status-title { font-family: var(--f-head); font-weight: 700; font-size: 20px; line-height: 1.2; }
 .status-what { font-size: 12.5px; padding: 3px 9px; border: 1px solid var(--card-line); border-radius: 6px; color: var(--ink-2); }
 .status-sub { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12.5px; color: var(--ink-3); }
-.status-ask { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.status-ask { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink); }
 .status-ask b { margin-right: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
 .status-waiting_permission { border-color: color-mix(in srgb, var(--now) 45%, transparent); box-shadow: 0 0 40px -8px color-mix(in srgb, var(--now) 50%, transparent); }
 .status-waiting_permission .status-dot { background: var(--now); box-shadow: 0 0 10px var(--now); animation: blink 1.2s ease-in-out infinite; }
@@ -1000,14 +1000,20 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
   -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card {
-  padding: 24px; transition: outline-color .15s ease, background-color .15s ease;
+  padding: 24px; margin-bottom: 16px; transition: background-color .15s ease, box-shadow .15s ease;
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card:hover {
   transform: none; box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.now {
   border: 0;
-  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1.5px var(--accent), var(--shadow), 0 0 0 4px var(--accent-soft);
+  background: linear-gradient(150deg, var(--now-hi), var(--now-lo)), linear-gradient(var(--tint), var(--tint));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--now-shadow);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.is-current {
+  outline: none;
+  background: linear-gradient(150deg, var(--now-hi), var(--now-lo)), linear-gradient(var(--tint), var(--tint));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--now-shadow);
 }
 /* 링크가 글자색과 같아지므로 밑줄로 구별한다. 카드 전체가 링크인 .tile·.star-btn 은 뺀다. */
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev a,
@@ -1020,7 +1026,7 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-key { color: var(--ink); }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card h3 {
-  font-size: 20px; line-height: 29px; font-weight: 700;
+  margin: 0 0 4px; font-size: 20px; line-height: 29px; font-weight: 700;
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card p {
   font-size: 15px; line-height: 22.5px; color: var(--body);
@@ -1058,6 +1064,36 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card.blocked h3::before {
   content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--req);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ask b,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-card .cx-ask b {
+  color: var(--req);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev .mono,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .card .ev a,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-ev .mono,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .cx-ev a {
+  min-width: 0; overflow-wrap: anywhere;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl button[aria-pressed="true"] {
+  background: linear-gradient(150deg, var(--sel-hi), var(--sel-lo)); color: var(--ink);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .star-btn:hover,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .hub-btn:hover,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl button:hover {
+  background: linear-gradient(150deg, var(--hover-hi), var(--hover-lo));
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme:hover {
+  background: linear-gradient(150deg, var(--hover-hi), var(--hover-lo)),
+    linear-gradient(var(--bar-tint), var(--bar-tint));
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) :focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .seg-ctl button:focus-visible,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .star-btn:focus-visible,
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .hub-btn:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .status-waiting_permission {
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1.5px var(--req), var(--shadow);

@@ -29,7 +29,7 @@ body {
   color: var(--ink);
   font-family: var(--f-body), -apple-system, "Apple SD Gothic Neo", sans-serif;
   word-break: keep-all;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   line-height: 1.6;
   min-height: 100vh;
   overflow-x: hidden;
@@ -105,7 +105,7 @@ h1 {
   font-size: 11.5px; color: var(--ink-3); white-space: nowrap;
 }
 .tile-key a { color: inherit; text-decoration: none; }
-.tile-place { display: inline-block; margin: 4px 8px 0 0; font-size: 11.5px; color: var(--ink-3); overflow-wrap: anywhere; }
+.tile-place { display: inline-block; margin: 4px 8px 0 0; font-size: 11.5px; color: var(--ink-3); }
 .strip { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 .dot.done { background: var(--done); }
@@ -123,7 +123,7 @@ h1 {
 .tile-eta b { font-family: var(--f-mono); color: var(--ink); font-weight: 600; }
 .tile-eta .raw { opacity: .6; margin-right: 5px; font-weight: 400; }
 .tile-sub { margin-top: 6px; font-size: 11.5px; color: var(--ink-3); }
-.tile-ask { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.tile-ask { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
 
 .tile-wait { border-color: color-mix(in srgb, var(--now) 45%, transparent); box-shadow: 0 0 40px -8px color-mix(in srgb, var(--now) 50%, transparent); }
 .tile-wait .badge { color: var(--now); background: color-mix(in srgb, var(--now) 14%, transparent); }
@@ -264,10 +264,24 @@ details summary {
   box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
 }
-:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile { padding: 20px; transition: outline-color .15s ease; }
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .grid { gap: 16px; }
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile { padding: 24px; transition: background-color .15s ease, box-shadow .15s ease; }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile:hover {
   border-color: transparent;
-  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge-sel), var(--shadow);
+  background: linear-gradient(150deg, var(--hover-hi), var(--hover-lo)), linear-gradient(var(--tint), var(--tint));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--shadow);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile.is-current {
+  outline: none;
+  background: linear-gradient(150deg, var(--now-hi), var(--now-lo)), linear-gradient(var(--tint), var(--tint));
+  box-shadow: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), var(--now-shadow);
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .theme:hover {
+  background: linear-gradient(150deg, var(--hover-hi), var(--hover-lo)),
+    linear-gradient(var(--bar-tint), var(--bar-tint));
+}
+:root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) :focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
 }
 :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile-title {
   font-family: var(--font-body); font-size: 20px; line-height: 29px; font-weight: 700; letter-spacing: -.01em;
@@ -290,7 +304,7 @@ details summary {
   :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) main { max-width: 720px; }
 }
 @media (max-width: 767px) {
-  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile { padding: 16px; }
+  :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .tile { padding: 20px; }
   :root:where(:not([data-theme]), [data-theme="light"], [data-theme="dark"]) .keyhint { height: 44px; }
   .theme { width: 44px; height: 44px; top: 8px !important; right: 12px !important; }
 }
