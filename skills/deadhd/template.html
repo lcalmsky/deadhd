@@ -3843,9 +3843,9 @@ body.v6 .v6name, body.v6 .v6sub {
           + `<circle class="v6ring" cx="${x}" cy="${y}" r="19"/>`
           + `<rect x="${x - 24}" y="${y - 24}" width="48" height="48" fill="transparent"/>`
           + station(it, x, y, cap ? lids.length : 1, LC[it.lane % 4], true)
-          + `<text x="${tx}" y="${ty}" text-anchor="${an}" class="v6name ${it.state}" style="font-size:13px;${halo}">${escA(it.label)}</text>`;
+          + `<text x="${tx}" y="${ty}" text-anchor="${an}" class="v6name ${it.state}" style="font-size:13px;text-anchor:${an};${halo}">${escA(it.label)}</text>`;
         if (it.state === 'now' || it.state === 'side' || it.state === 'blocked') {
-          g += `<text x="${tx}" y="${ty + 15}" text-anchor="${an}" class="v6sub ${it.state}" style="font-size:13px;${halo}">${escA(it.sub || '')}</text>`;
+          g += `<text x="${tx}" y="${ty + 15}" text-anchor="${an}" class="v6sub ${it.state}" style="font-size:13px;text-anchor:${an};${halo}">${escA(it.sub || '')}</text>`;
         }
         g += '</g>';
       });
@@ -3898,17 +3898,24 @@ body.v6 .v6name, body.v6 .v6sub {
     const mobile = typeof innerWidth === 'number' ? innerWidth <= 600 : false;
     const held = chart.contains && chart.contains(document.activeElement)
       ? document.activeElement.getAttribute('data-focus-key') : null;
-    const again = chart.__v6flowWidth === width ? !!chart.__v6flowVertical : false;
-    let html = v6FlowSVG(mobile, width, again);
-    if (chart.__v6html !== html || !chart.firstChild) {
+    const horiz = v6FlowSVG(mobile, width, false);
+    // 폭만으로 판정을 캐시하면 같은 폭에서 데이터가 바뀌어도 예전 판정이 남는다.
+    // 가로 배치 SVG 까지 키에 넣어, 이름이 길어지거나 짧아지면 다시 잰다.
+    const key = width + '|' + horiz;
+    let wasVertical;
+    let measured = false;
+    if (chart.__v6flowKey === key) wasVertical = !!chart.__v6flowVertical;
+    else if (mobile) wasVertical = true;
+    else {
+      chart.innerHTML = horiz;
+      measured = true;
+      wasVertical = v6FlowNamesCrowded(chart);
+    }
+    const html = wasVertical ? v6FlowSVG(mobile, width, true) : horiz;
+    if (measured || chart.__v6html !== html || !chart.firstChild) {
       chart.innerHTML = html;
-      let wasVertical = again;
-      if (!mobile && !again && v6FlowNamesCrowded(chart)) {
-        wasVertical = true;
-        html = v6FlowSVG(mobile, width, true);
-        chart.innerHTML = html;
-      }
       chart.__v6flowWidth = width;
+      chart.__v6flowKey = key;
       chart.__v6flowVertical = wasVertical;
       chart.__v6html = html;
       const nodes = chart.querySelectorAll ? chart.querySelectorAll('.v6node') : [];

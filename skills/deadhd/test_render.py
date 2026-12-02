@@ -7439,6 +7439,118 @@ class V6PageTest(unittest.TestCase):
                     self.assertEqual(bad, [], '%s %dpx 에서 흐름 그림 역 이름이 붙는다: %r'
                                      % (name, width, bad))
 
+    def test_flow_text_does_not_cover_station_marks_at_every_width(self):
+        # 세로 배치는 이름이 역 오른쪽에 붙어야 한다. 가운데 정렬이면 이름이 역을 덮는다.
+        # v6pulse(번지는 고리)와 v6ring(포커스 테두리)은 역 표시가 아니라 장식이라 뺀다.
+        js = ("(()=>{const s=document.querySelector('#v6chart svg');"
+              "if(!s)return ['흐름 그림 없음'];"
+              "const marks=[];"
+              "s.querySelectorAll('g.v6node circle, g.v6node rect').forEach(e=>{"
+              "if(e.classList.contains('v6ring')||e.classList.contains('v6mpulse'))return;"
+              "if(String(e.tagName).toLowerCase()==='rect'"
+              "&&e.getAttribute('fill')==='transparent')return;"
+              "marks.push(e);});"
+              "const bad=[];"
+              "s.querySelectorAll('text').forEach(t=>{const a=t.getBoundingClientRect();"
+              "marks.forEach(m=>{const b=m.getBoundingClientRect();"
+              "const ox=Math.min(a.right,b.right)-Math.max(a.left,b.left);"
+              "const oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);"
+              "if(ox>1&&oy>1)bad.push(t.textContent+' x 역 '+ox.toFixed(1)+'x'+oy.toFixed(1));"
+              "});});return bad;})()")
+        for name in ('example', 'lanes-blocked', 'rolling', 'cas1820'):
+            for width in (375, 600, 768, 800):
+                with self.subTest(data=name, width=width):
+                    self.load_fresh(self.pages[(name, 'light')], width=width)
+                    bad = self.cdp.evaluate(js)
+                    self.assertEqual(bad, [], '%s %dpx 에서 흐름 그림 글자가 역을 가린다: %r'
+                                     % (name, width, bad))
+
+    def test_flow_remeasures_when_labels_change_at_the_same_width(self):
+        # 15초 갱신에서 폭은 그대로인데 이름이 길어지면 예전 「가로」 판정이, 다시 짧아지면
+        # 예전 「세로」 판정이 남아서는 안 된다. 판정은 폭이 아니라 그린 결과와 함께 캐시한다.
+        with open(self.pages[('cas1820', 'light')], encoding='utf-8') as f:
+            html = f.read()
+        block = DATA_BLOCK_RE.search(html)
+        self.assertIsNotNone(block, '데이터 블록을 찾지 못했다')
+        data = json.loads(block.group(1).replace('<\\!', '<!'))
+        short = json.loads(json.dumps(data))
+        for it in short['items']:
+            it['label'] = '역' + it['id'][:2]
+        short_html = (html[:block.start(1)] + json.dumps(short, ensure_ascii=False)
+                      + html[block.end(1):])
+        # 처음 그릴 때부터 세로 스크롤 막대가 있어야 갱신 때도 판 폭이 같다.
+        scroll = '<style>html{overflow-y:scroll}</style>'
+        short_html = short_html.replace('</head>', scroll + '</head>')
+        html = html.replace('</head>', scroll + '</head>')
+
+        served = tempfile.mkdtemp(prefix='deadhd-flow-cache-')
+        page = os.path.join(served, 'page.html')
+
+        def write_page(text):
+            tmp = page + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                f.write(text)
+            os.replace(tmp, page)
+
+        write_page(short_html)
+        httpd = start_static_server(served)
+        url = 'http://127.0.0.1:%d/page.html' % httpd.server_address[1]
+        gap_js = ("(()=>{const s=document.querySelector('#v6chart svg');"
+                  "if(!s)return ['흐름 그림 없음'];"
+                  "const all=[...s.querySelectorAll('text.v6name, text.v6sub')].map(t=>{"
+                  "const b=t.getBoundingClientRect();const g=t.closest('g.v6node');"
+                  "return {t:t.textContent,l:b.left,r:b.right,top:b.top,bottom:b.bottom,"
+                  "id:g?g.getAttribute('data-id'):null};});"
+                  "all.sort((a,b)=>a.top-b.top||a.l-b.l);const bad=[];let row=[];"
+                  "const flush=()=>{row.sort((a,b)=>a.l-b.l);"
+                  "for(let i=1;i<row.length;i++){const a=row[i-1],b=row[i];"
+                  "if(a.id&&a.id===b.id)continue;const gap=b.l-a.r;"
+                  "if(gap<8)bad.push(a.t+' | '+b.t+' '+gap.toFixed(1)+'px');}row=[];};"
+                  "all.forEach(x=>{if(row.length&&Math.abs(row[0].top-x.top)>=2)flush();"
+                  "row.push(x);});flush();return bad;})()")
+        probe = ("(()=>{const c=document.querySelector('#v6chart');"
+                 "return {w:c.__v6flowWidth,v:!!c.__v6flowVertical,"
+                 "names:[...c.querySelectorAll('text.v6name')].map(t=>t.textContent)};})()")
+
+        def wait_for(pred, why):
+            deadline = time.time() + 30
+            got = None
+            while time.time() < deadline:
+                got = self.cdp.evaluate(probe)
+                if got['names'] and pred(got):
+                    return got
+                time.sleep(0.5)
+            self.fail('%s (마지막 관찰 %r)' % (why, got))
+
+        try:
+            self.cdp.viewport(768)
+            self.cdp.goto(url)
+            self.cdp.evaluate('sessionStorage.clear()')
+            self.cdp.goto(url)
+            time.sleep(0.6)
+            before = self.cdp.evaluate(probe)
+            self.assertIs(before['v'], False, '짧은 이름인데도 세로 배치다: %r' % before)
+            write_page(html)
+            after = wait_for(lambda p: any(n.startswith('소유자') for n in p['names']),
+                             '갱신 경로로 다시 그리지 않았다')
+            self.assertEqual(after['w'], before['w'],
+                             '폭이 바뀌어 같은 폭 캐시 판정을 시험하지 못했다')
+            self.assertTrue(after['v'], '폭이 같은데 길어진 이름을 다시 재지 않았다: %r' % after)
+            self.assertEqual(self.cdp.evaluate(gap_js), [],
+                             '이름이 길어졌는데 다시 재지 않아 이름이 붙는다')
+
+            write_page(short_html)
+            shrunk = wait_for(lambda p: all(n.startswith('역') for n in p['names']),
+                              '짧은 이름으로 갱신 경로를 타지 않았다')
+            self.assertEqual(shrunk['w'], before['w'],
+                             '폭이 바뀌어 같은 폭 캐시 판정을 시험하지 못했다')
+            self.assertIs(shrunk['v'], False,
+                          '폭이 같은데 짧아진 이름으로 다시 재지 않았다: %r' % shrunk)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            shutil.rmtree(served, True)
+
     def tab_to(self, selector, limit=100):
         self.cdp.evaluate("(()=>{const a=document.activeElement;if(a&&a.blur)a.blur();})()")
         matches = ("document.activeElement && document.activeElement.matches(%s)"
