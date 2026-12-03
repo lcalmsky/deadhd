@@ -6949,12 +6949,12 @@ def css_block_text(text, selector):
 NEAT = ':root[data-theme="neat"]'
 
 
-def neat_color_rules(text):
-    """neat 로 시작하는 선택자마다 그 규칙이 정한 color 값을 모은다."""
+def neat_color_rules(text, prop='color'):
+    """neat 로 시작하는 선택자마다 그 규칙이 정한 prop(기본 color) 값을 모은다."""
     found = {}
     text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
     for selectors, body in re.findall(r'([^{}]+)\{([^{}]*)\}', text):
-        m = re.search(r'(?:^|;)\s*color:\s*([^;]+?)\s*(?:;|$)', body)
+        m = re.search(r'(?:^|;)\s*' + re.escape(prop) + r':\s*([^;]+?)\s*(?:;|$)', body)
         if not m:
             continue
         for sel in selectors.split(','):
@@ -6973,7 +6973,9 @@ class NeatTextInkTest(unittest.TestCase):
         with open(THEMES_CSS, encoding='utf-8') as f:
             self.tokens = theme_tokens(f.read(), NEAT)
         with open(TEMPLATE, encoding='utf-8') as f:
-            self.page = neat_color_rules(f.read())
+            page = f.read()
+        self.page = neat_color_rules(page)
+        self.board = neat_color_rules(page, '--bd-c')
         with open(HUB_TEMPLATE, encoding='utf-8') as f:
             self.hub = neat_color_rules(f.read())
 
@@ -7001,6 +7003,22 @@ class NeatTextInkTest(unittest.TestCase):
             (self.page, '.card .ask b', 'var(--blocked-ink)'),
             (self.page, '.nflow-when.when-past', 'var(--blocked-ink)'),
             (self.page, '.notice', 'var(--blocked-ink)'),
+            (self.page, '.fnode .when-now', 'var(--now-ink)'),
+            (self.page, '.ca-strip .now small', 'var(--now-ink)'),
+            (self.page, '.cx-subs .now .g', 'var(--now-ink)'),
+            (self.page, '.bd-cell.now .bd-note', 'var(--now-ink)'),
+            (self.page, '.fnode.blocked .sub', 'var(--blocked-ink)'),
+            (self.page, '.fnode .when-past', 'var(--blocked-ink)'),
+            (self.page, '.cmp-row.risk .num', 'var(--blocked-ink)'),
+            (self.page, '.cx-card .cx-ask b', 'var(--blocked-ink)'),
+            (self.page, '.bd-cell.blocked .bd-note', 'var(--blocked-ink)'),
+            (self.page, '.bd-cell.stall .bd-note', 'var(--blocked-ink)'),
+            (self.page, '.bd-ago.stall', 'var(--blocked-ink)'),
+            (self.board, '.bd-grp.active', 'var(--now-ink)'),
+            (self.board, '.bd-grp.finished', 'var(--done-ink)'),
+            (self.board, '.bd-grp.attention', 'var(--blocked-ink)'),
+            (self.board, '.bd-attn-row.stall', 'var(--blocked-ink)'),
+            (self.board, '.bd-attn-row.blocked', 'var(--blocked-ink)'),
             (self.hub, '.tile-upd.stale', 'var(--blocked-ink)'),
             (self.hub, '.notice', 'var(--blocked-ink)'),
         )
@@ -7009,7 +7027,7 @@ class NeatTextInkTest(unittest.TestCase):
                 self.assertEqual(rules.get(selector), value)
 
     def test_no_neat_text_rule_uses_a_bright_state_color(self):
-        for name, rules in (('page', self.page), ('hub', self.hub)):
+        for name, rules in (('page', self.page), ('hub', self.hub), ('board', self.board)):
             for selector, value in rules.items():
                 with self.subTest(surface=name, selector=selector):
                     self.assertNotRegex(value, r'var\(--(now|done|blocked)(-2|-deep)?\)')
