@@ -55,7 +55,7 @@ Other install methods are in [Installation](#installation).
 | [Four view modes](#view-modes) | Switch the same progress between Original, Strip, Timeline, and Tiles |
 | [Hub](#hub) | Gathers this machine's sessions on one page, sorted by state |
 | [Lane board](#lane-board) | Shows work units running in parallel as a task × stage table |
-| [Ten themes and twelve fonts](#themes-and-fonts) | Pick the page theme and the heading font |
+| [Eleven themes and twelve fonts](#themes-and-fonts) | Pick the page theme and the heading font |
 | [Menu bar](#using-it-with-pulse) | Optional. Install the separate Pulse app and it reads the same state files to show the checklist and waiting sessions in the macOS menu bar |
 
 ### Progress page and status band
@@ -132,14 +132,14 @@ The browser measures how long a lane has been quiet past its `stallAfter` (10 mi
 
 ### Themes and fonts
 
-Nine themes in a 3×3 gallery. You can see a multi-lane flow, blocked work, a completion estimate that crosses midnight, and a state where every step is done. `system` is left out of the gallery because it follows the operating system's setting. All nine themes share one glass panel; a theme changes only the background color and the three background glow colors. State colors are the same in every theme, and a state shows as a symbol inside a colored circle.
+Ten themes in one gallery. You can see a multi-lane flow, blocked work, a completion estimate that crosses midnight, and a state where every step is done. `system` is left out of the gallery because it follows the operating system's setting. The nine themes other than `neat` share one glass panel, and a state shows as a symbol inside a colored circle. The six dark-panel themes (`dark`, `neon`, `synthwave`, `matrix`, `nord`, `ink`) share one set of state colors and the three light-panel themes (`light`, `paper`, `sakura`) share another; themes on the same panel differ by background color and background glows. `neat` is a flat layout of white cards on a pale gray background instead of the glass panel. Its bars and circles use a bright sky blue, green, and red, and text that names a state uses a darker shade of the same color so it stays readable on white.
 
-<p align="center"><img src="docs/themes.en.png" alt="A gallery of nine themes" width="800"></p>
+<p align="center"><img src="docs/themes.en.png" alt="A gallery of ten themes" width="800"></p>
 
 Pick a default with `/deadhd setup`, or change it for one run with `/deadhd --theme <theme>` or `/deadhd --font <preset>`.
 
 <details>
-<summary>Ten themes</summary>
+<summary>Eleven themes</summary>
 
 | Value | Behavior |
 |---|---|
@@ -153,13 +153,14 @@ Pick a default with `/deadhd setup`, or change it for one run with `/deadhd --th
 | `paper` | Paper notebook: a warm paper color with golden background glows |
 | `sakura` | Sakura: a cherry-blossom pink with pink background glows |
 | `ink` | Ink: pure black with gray background glows |
+| `neat` | Neat cards: flat white cards on a pale gray background, no background glows, a sky-blue accent |
 
 </details>
 
 <details>
 <summary>Twelve heading font presets</summary>
 
-A preset bundles the family, weight, and letter spacing, and the default `default` keeps the heading font all nine themes share (Pretendard). The body font does not change.
+A preset bundles the family, weight, and letter spacing, and the default `default` keeps the heading font every theme except `system` shares (Pretendard). The body font does not change. Under `neat`, the page title and the hub headings stay in Pretendard whatever the preset.
 
 | Value | Family | Weight · letter spacing |
 |---|---|---|

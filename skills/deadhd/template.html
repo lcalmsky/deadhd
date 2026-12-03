@@ -1186,8 +1186,37 @@ body:not([data-view]) #orient, body[data-view="full"] #orient { display: none; }
 :root[data-theme="neat"] .nflow-label { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--ink); }
 :root[data-theme="neat"] .nflow-sub,
 :root[data-theme="neat"] .nflow-when { font-size: 12px; line-height: 1.4; color: var(--ink-3); }
-:root[data-theme="neat"] .nflow-when.when-now { color: var(--now); }
-:root[data-theme="neat"] .nflow-when.when-past { color: var(--blocked); }
+:root[data-theme="neat"] .nflow-when.when-now { color: var(--now-ink); }
+:root[data-theme="neat"] .nflow-when.when-past { color: var(--blocked-ink); }
+
+/* 상태색이 글자로 쓰이는 자리는 글자용 값으로 (흰 바탕 대비 4.5:1 이상). 막대·점·동그라미는 상태색 그대로 */
+:root[data-theme="neat"] .sub-s.run,
+:root[data-theme="neat"] .fnode.now .sub,
+:root[data-theme="neat"] .fnode .when-now,
+:root[data-theme="neat"] .ca-strip .now small,
+:root[data-theme="neat"] .cx-subs .now .g,
+:root[data-theme="neat"] .bd-cell.now .bd-note { color: var(--now-ink); }
+@media (hover: hover) {
+:root[data-theme="neat"] .lnk:hover { color: var(--now-ink); }
+}
+:root[data-theme="neat"] .meta .stale,
+:root[data-theme="neat"] .fnode.blocked .sub,
+:root[data-theme="neat"] .fnode .when-past,
+:root[data-theme="neat"] .card .ask b,
+:root[data-theme="neat"] .sub-s.blocked,
+:root[data-theme="neat"] .cmp-row.risk .num,
+:root[data-theme="neat"] .cx-card .cx-ask b,
+:root[data-theme="neat"] .bd-cell.blocked .bd-note,
+:root[data-theme="neat"] .bd-cell.stall .bd-note,
+:root[data-theme="neat"] .bd-ago.stall,
+:root[data-theme="neat"] .notice { color: var(--blocked-ink); }
+:root[data-theme="neat"] .cx-subs .done .g { color: var(--done-ink); }
+/* 보드의 그룹 제목·주의 태그는 --bd-c 로 글자색만 정한다 */
+:root[data-theme="neat"] .bd-attn-row.stall,
+:root[data-theme="neat"] .bd-attn-row.blocked,
+:root[data-theme="neat"] .bd-grp.attention { --bd-c: var(--blocked-ink); }
+:root[data-theme="neat"] .bd-grp.active { --bd-c: var(--now-ink); }
+:root[data-theme="neat"] .bd-grp.finished { --bd-c: var(--done-ink); }
 
 /* 완료된 작업은 카드 하나 안의 목록 행 (R17) */
 :root[data-theme="neat"] .ncard {

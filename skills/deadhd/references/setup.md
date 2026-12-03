@@ -54,13 +54,16 @@ Theme, four choices:
 - `paper` — warm paper, light: cream backdrop with amber glows.
 - `sakura` — cherry blossom, light: pale pink backdrop with pink glows.
 - `ink` — monochrome: black backdrop with gray glows.
+- `neat` — clean cards, light: flat white cards on a pale gray backdrop with no glows, a sky-blue accent, and darker status text.
 
 Heading font, four choices:
 
-- `default` (recommended): Pretendard, the font all nine themes share.
+- `default` (recommended): Pretendard, the heading font every theme except `system` shares.
 - `pretendard`: clean sans, tight.
 - `do-hyeon`: bold display sans, tight.
 - `more fonts`: show the rest by name.
+
+Under the `neat` theme, the page title and the hub headings stay in Pretendard whatever preset is chosen.
 
 When the user picks `more fonts`, list these in plain text, one line each with its description, and take the font name as the answer:
 

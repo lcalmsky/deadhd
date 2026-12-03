@@ -28,14 +28,14 @@ PANELS = [
     ('neon', '사이버펑크 네온', 'overnight'), ('synthwave', '신스웨이브 선셋', 'done'),
     ('matrix', '매트릭스 터미널', 'parallel'), ('nord', '노르드 아크틱', 'lanes-blocked'),
     ('paper', '페이퍼 노트북', 'done'), ('sakura', '사쿠라', 'overnight'),
-    ('ink', '잉크', 'parallel'),
+    ('ink', '잉크', 'parallel'), ('neat', '깔끔한 카드', 'lanes-blocked'),
 ]
 
 # --lang en 일 때 같은 자리에 쓰는 영어 표시 이름
 PANEL_NAMES_EN = {
     'dark': 'Aurora', 'light': 'Light', 'neon': 'Cyberpunk Neon', 'synthwave': 'Synthwave Sunset',
     'matrix': 'Matrix Terminal', 'nord': 'Nord Arctic', 'paper': 'Paper Notebook', 'sakura': 'Sakura',
-    'ink': 'Ink',
+    'ink': 'Ink', 'neat': 'Neat Cards',
 }
 
 PANEL_W, PANEL_H = 800, 640
@@ -138,8 +138,9 @@ figcaption { height: %dpx; display: flex; align-items: center; gap: 10px; paddin
 figcaption b { color: #fff; font-size: 12px; font-weight: 700; }
 figcaption code { color: #8a8f9e; font-size: 10px; font-family: ui-monospace, "SF Mono", monospace; }
 img { display: block; width: 100%%; }
+.panel:last-child:nth-child(%dn+1) { grid-column: %d; }
 </style></head><body><div class="grid">%s</div></body></html>
-""" % (lang, COLS, card_w, GAP, PAD, HEADER_H, cells)
+""" % (lang, COLS, card_w, GAP, PAD, HEADER_H, COLS, COLS // 2 + 1, cells)
 
 
 def main(argv):

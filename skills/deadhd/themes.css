@@ -281,5 +281,7 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
   --now:#50b4ff;--now-2:#50b4ff;--now-deep:#50b4ff;
   --side:#8a8a93;--side-hi:#8a8a93;
   --blocked:#f04452;--blocked-2:#f04452;--blocked-deep:#f04452;
+  /* 글자용 상태색: 위 상태색은 막대·점·동그라미에만 쓰고, 글자에는 흰 바탕 대비 4.5:1 이상인 이 값을 쓴다 */
+  --now-ink:#0b6fb8;--done-ink:#027a4a;--blocked-ink:#c02535;
   --left:#8a8a93;--tip:#e3f6ee;--count-end:#03b26c;
 }

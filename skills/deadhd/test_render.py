@@ -6946,6 +6946,78 @@ def css_block_text(text, selector):
     return '\n'.join(css_blocks(text, selector))
 
 
+NEAT = ':root[data-theme="neat"]'
+
+
+def neat_color_rules(text):
+    """neat 로 시작하는 선택자마다 그 규칙이 정한 color 값을 모은다."""
+    found = {}
+    text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+    for selectors, body in re.findall(r'([^{}]+)\{([^{}]*)\}', text):
+        m = re.search(r'(?:^|;)\s*color:\s*([^;]+?)\s*(?:;|$)', body)
+        if not m:
+            continue
+        for sel in selectors.split(','):
+            sel = ' '.join(sel.split())
+            if sel.startswith(NEAT + ' '):
+                found[sel[len(NEAT) + 1:]] = m.group(1)
+    return found
+
+
+class NeatTextInkTest(unittest.TestCase):
+    """neat 의 상태 글자는 흰 바탕 4.5:1 이상인 글자용 값을 쓰고, 상태색 원값은 막대·점에만 남는다."""
+
+    INK = {'--now-ink': '#0b6fb8', '--done-ink': '#027a4a', '--blocked-ink': '#c02535'}
+
+    def setUp(self):
+        with open(THEMES_CSS, encoding='utf-8') as f:
+            self.tokens = theme_tokens(f.read(), NEAT)
+        with open(TEMPLATE, encoding='utf-8') as f:
+            self.page = neat_color_rules(f.read())
+        with open(HUB_TEMPLATE, encoding='utf-8') as f:
+            self.hub = neat_color_rules(f.read())
+
+    def test_ink_tokens_are_readable_on_white_and_the_page_background(self):
+        for token, value in self.INK.items():
+            with self.subTest(token=token):
+                self.assertEqual(self.tokens[token].strip().lower(), value)
+                for bg in ('#ffffff', self.tokens['--bg'].strip()):
+                    self.assertGreaterEqual(contrast_ratio(value, bg), 4.5, '%s on %s' % (token, bg))
+
+    def test_bars_and_dots_keep_the_bright_state_colors(self):
+        self.assertEqual(self.tokens['--now'].strip().lower(), '#50b4ff')
+        self.assertEqual(self.tokens['--done'].strip().lower(), '#03b26c')
+        self.assertEqual(self.tokens['--blocked'].strip().lower(), '#f04452')
+
+    def test_status_text_uses_the_ink_values(self):
+        expected = (
+            (self.page, '.sub-s.run', 'var(--now-ink)'),
+            (self.page, '.fnode.now .sub', 'var(--now-ink)'),
+            (self.page, '.nflow-when.when-now', 'var(--now-ink)'),
+            (self.page, '.lnk:hover', 'var(--now-ink)'),
+            (self.page, '.cx-subs .done .g', 'var(--done-ink)'),
+            (self.page, '.meta .stale', 'var(--blocked-ink)'),
+            (self.page, '.sub-s.blocked', 'var(--blocked-ink)'),
+            (self.page, '.card .ask b', 'var(--blocked-ink)'),
+            (self.page, '.nflow-when.when-past', 'var(--blocked-ink)'),
+            (self.page, '.notice', 'var(--blocked-ink)'),
+            (self.hub, '.tile-upd.stale', 'var(--blocked-ink)'),
+            (self.hub, '.notice', 'var(--blocked-ink)'),
+        )
+        for rules, selector, value in expected:
+            with self.subTest(selector=selector):
+                self.assertEqual(rules.get(selector), value)
+
+    def test_no_neat_text_rule_uses_a_bright_state_color(self):
+        for name, rules in (('page', self.page), ('hub', self.hub)):
+            for selector, value in rules.items():
+                with self.subTest(surface=name, selector=selector):
+                    self.assertNotRegex(value, r'var\(--(now|done|blocked)(-2|-deep)?\)')
+
+    def test_ticket_key_is_not_painted_with_a_state_color(self):
+        self.assertNotIn('.cx-key', self.page)
+
+
 class UnifiedThemeTest(unittest.TestCase):
     """아홉 테마가 같은 유리 판과 고정 상태 색을 쓰는지 확인한다."""
 
