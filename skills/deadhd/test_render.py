@@ -2584,6 +2584,156 @@ class TemplateFontTest(unittest.TestCase):
         )
 
 
+FONT_VARS = ('--f-body', '--f-head', '--head-w', '--head-ls')
+BODY_SELECTOR = re.compile(r'^(?:(:root|html))?((?:\[[^\]]+\])*)\s*body$')
+
+
+def style_text(html):
+    return '\n'.join(re.findall(r'<style[^>]*>(.*?)</style>', html, re.S))
+
+
+def body_font_vars(html):
+    """<html> 속성으로 body 에 걸리는 글꼴 변수를 명시도와 순서로 고른다.
+
+    글꼴 변수를 선언한 최상위 규칙만 본다. 그런 규칙의 선택자를 해석하지 못하면 실패한다.
+    """
+    tag = re.search(r'<html([^>]*)>', html).group(1)
+    attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
+    css = re.sub(r'/\*.*?\*/', '', style_text(html), flags=re.S)
+    # @media·@supports 같은 묶음 안의 규칙은 건너뛴다. 묶음 안에 글꼴 변수가 있으면 실패한다.
+    top, depth, buf = [], 0, ''
+    for ch in css:
+        if ch == '{':
+            if depth == 0:
+                head = buf.strip()
+                buf = ''
+            else:
+                buf += ch
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+            if depth == 0:
+                top.append((head, buf))
+                buf = ''
+            else:
+                buf += ch
+        else:
+            buf += ch
+    picked = {}
+    for order, (head, body) in enumerate(top):
+        if head.startswith('@'):
+            if any(v + ':' in body.replace(' ', '') for v in FONT_VARS):
+                raise AssertionError('묶음 규칙 안에 글꼴 변수가 있다: %s' % head)
+            continue
+        decls = dict((k.strip(), v.strip()) for k, _, v in
+                     (d.partition(':') for d in body.split(';') if ':' in d))
+        if not any(v in decls for v in FONT_VARS):
+            continue
+        for var in FONT_VARS:
+            if '!important' in decls.get(var, ''):
+                raise AssertionError('글꼴 변수에 !important 가 있어 명시도로 고를 수 없다: %s' % head)
+        for sel in (x.strip() for x in head.split(',')):
+            m = BODY_SELECTOR.match(sel)
+            if m is None:
+                raise AssertionError('글꼴 변수를 선언한 선택자를 해석하지 못했다: %s' % sel)
+            ok = True
+            for cond in re.findall(r'\[([^\]]+)\]', m.group(2)):
+                name, _, value = cond.partition('=')
+                if name not in attrs or (value and value.strip('"') != attrs[name]):
+                    ok = False
+            if not ok:
+                continue
+            spec = (len(re.findall(r'\[', m.group(2))) + (1 if m.group(1) == ':root' else 0),
+                    1 + (1 if m.group(1) == 'html' else 0), order)
+            for var in FONT_VARS:
+                if var in decls and (var not in picked or spec >= picked[var][0]):
+                    picked[var] = (spec, decls[var])
+    vals = {k: v for k, (_, v) in picked.items()}
+    if vals.get('--f-head') == 'var(--f-body)':
+        vals['--f-head'] = vals.get('--f-body')
+    return vals
+
+
+class SystemThemeFontTest(unittest.TestCase):
+    """system 은 data-theme 이 없어도 다른 테마와 같은 Pretendard 를 쓰고, 프리셋은 계속 이긴다."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='progress-sysfont-test-')
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def env(self):
+        env = dict(os.environ)
+        env['DEADHD_CONFIG'] = MISSING_CONFIG
+        for key in ('XDG_CONFIG_HOME', 'CLAUDE_CODE_SESSION_ID', 'DEADHD_STATE_DIR', 'DEADHD_HISTORY'):
+            env.pop(key, None)
+        env['DEADHD_HUB'] = os.path.join(self.tmp, 'hub.html')
+        return env
+
+    def page(self, *flags):
+        out = os.path.join(self.tmp, 'page.html')
+        r = subprocess.run([sys.executable, RENDER, *flags, EXAMPLE, out],
+                           capture_output=True, text=True, env=self.env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(out, encoding='utf-8') as f:
+            return f.read()
+
+    def hub(self, *flags):
+        out = os.path.join(self.tmp, 'hub-out.html')
+        env = self.env()
+        env['DEADHD_STATE_DIR'] = os.path.join(self.tmp, 'state')
+        r = subprocess.run([sys.executable, HUB, *flags, out], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(out, encoding='utf-8') as f:
+            return f.read()
+
+    def assert_pretendard(self, vals):
+        for var in ('--f-body', '--f-head'):
+            self.assertIn('Pretendard', vals.get(var, ''), var)
+            self.assertNotIn('Gowun', vals.get(var, ''), var)
+        self.assertEqual(vals.get('--head-w'), '700')
+        self.assertEqual(vals.get('--head-ls'), '-.02em')
+
+    def test_system_page_and_hub_use_pretendard(self):
+        for name, render in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(target=name):
+                html = render('--theme', 'system')
+                self.assertNotIn('data-theme', re.search(r'<html[^>]*>', html).group(0))
+                self.assert_pretendard(body_font_vars(html))
+
+    def test_system_matches_dark_fonts(self):
+        for name, render in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(target=name):
+                dark = body_font_vars(render('--theme', 'dark'))
+                self.assert_pretendard(dark)
+                self.assertEqual(body_font_vars(render('--theme', 'system')), dark)
+
+    def test_every_theme_uses_pretendard_by_default(self):
+        for theme in ('system', 'light', 'dark', 'neat') + EXTRA_THEMES:
+            for name, render in (('page', self.page), ('hub', self.hub)):
+                with self.subTest(theme=theme, target=name):
+                    self.assert_pretendard(body_font_vars(render('--theme', theme)))
+
+    def test_body_font_family_reads_the_font_variable(self):
+        for name, render in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(target=name):
+                css = re.sub(r'/\*.*?\*/', '', style_text(render('--theme', 'system')), flags=re.S)
+                rules = [b for h, b in re.findall(r'(?:^|})\s*([^{}@]+?)\s*\{([^{}]*)\}', css)
+                         if h.strip() == 'body' and 'font-family' in b]
+                self.assertTrue(rules, 'body 의 font-family 규칙을 찾지 못했다')
+                for body in rules:
+                    family = re.search(r'font-family\s*:\s*([^;]+)', body).group(1)
+                    self.assertTrue(family.strip().startswith('var(--f-body)'), family)
+                    self.assertNotIn('!important', family)
+
+    def test_font_preset_still_wins_under_system(self):
+        for name, render in (('page', self.page), ('hub', self.hub)):
+            with self.subTest(target=name):
+                vals = body_font_vars(render('--theme', 'system', '--font', 'do-hyeon'))
+                self.assertEqual(vals.get('--f-head'), '"Do Hyeon"')
+                self.assertEqual(vals.get('--head-w'), '400')
+                self.assertIn('Pretendard', vals.get('--f-body', ''))
+
+
 class ServeScriptTest(unittest.TestCase):
     """serve.py 가 규칙에 맞는 파일만 127.0.0.1 로 제공하는지 확인한다."""
 

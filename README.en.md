@@ -160,7 +160,7 @@ Pick a default with `/deadhd setup`, or change it for one run with `/deadhd --th
 <details>
 <summary>Twelve heading font presets</summary>
 
-A preset bundles the family, weight, and letter spacing, and the default `default` keeps the heading font every theme except `system` shares (Pretendard). The body font does not change. Under `neat`, the page title and the hub headings stay in Pretendard whatever the preset.
+A preset bundles the family, weight, and letter spacing, and the default `default` keeps the heading font every theme shares (Pretendard). The body font does not change. Under `neat`, the page title and the hub headings stay in Pretendard whatever the preset.
 
 | Value | Family | Weight · letter spacing |
 |---|---|---|

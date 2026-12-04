@@ -58,7 +58,7 @@ Theme, four choices:
 
 Heading font, four choices:
 
-- `default` (recommended): Pretendard, the heading font every theme except `system` shares.
+- `default` (recommended): Pretendard, the heading font every theme shares.
 - `pretendard`: clean sans, tight.
 - `do-hyeon`: bold display sans, tight.
 - `more fonts`: show the rest by name.

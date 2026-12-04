@@ -71,8 +71,9 @@
 [data-font="do-hyeon"] body { --f-head: "Do Hyeon"; --head-w: 400; --head-ls: -.04em; }
 [data-font="black-han-sans"] body { --f-head: "Black Han Sans"; --head-w: 400; --head-ls: 0; }
 
-/* 글꼴 변수의 출발점. 테마별·프리셋별 --f-head 는 이 위에서 덮는다. */
-body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: ui-monospace, "SF Mono", monospace; --head-w: 400; --head-ls: -.01em; }
+/* 글꼴 변수의 출발점. data-theme 이 없는 system 도 다른 테마와 같은 Pretendard 를 쓴다.
+   프리셋([data-font] body)은 선택자가 하나 더 붙어 순서와 상관없이 이 값을 덮는다. */
+body { --f-body: "Pretendard Variable",Pretendard,-apple-system,sans-serif; --f-head: var(--f-body); --f-mono: ui-monospace, "SF Mono", monospace; --head-w: 700; --head-ls: -.02em; }
 
 /* ---------- 유리 판 토큰: 아홉 테마 공통 ----------
    다크 판(neon·synthwave·matrix·nord·ink)과 밝은 판(paper·sakura)도 같은 블록의 선택자 목록에
@@ -250,7 +251,7 @@ body { --f-body: "Gowun Dodum", sans-serif; --f-head: var(--f-body); --f-mono: u
   --glow-1:#F7A8C4;--glow-2:#FFD6E4;--glow-3:#E64980;--glow-a:#F7A8C4;--glow-b:#FFD6E4;--glow-c:#E64980;
   --v6-top:var(--glow-1);--v6-mid:var(--glow-1);--v6-bottom:var(--bg);
 }
-/* 사내 UI UX 가이드 판. 밝은 판 하나뿐이라 시스템이 어두운 모드여도 이 값을 그대로 쓴다.
+/* 흰 바탕의 단색 판. 밝은 판 하나뿐이라 시스템이 어두운 모드여도 이 값을 그대로 쓴다.
    빛 번짐이 없으므로 glow 는 투명이고, 그라데이션용 *-2·*-deep 은 같은 단색이다. */
 :root[data-theme="neat"] {
   --bg:#f7f7f8;--bg-2:#ffffff;
